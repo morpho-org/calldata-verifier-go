@@ -9,19 +9,21 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 )
 
+func midnightOfferParityIntent(raw []byte) (CalldataIntent, error) {
+	var req CommonIntent
+	if err := json.Unmarshal(raw, &req); err != nil {
+		return nil, err
+	}
+	switch req.Action {
+	case "midnight.take_lend", "midnight.take_borrow", "midnight.supply_collateral_take_borrow":
+		return parityIntent[MidnightTakeIntent](raw)
+	default:
+		return parityIntent[MidnightOfferManagementIntent](raw)
+	}
+}
+
 func TestParityMidnightOffers(t *testing.T) {
-	runParity(t, "offers", func(raw []byte) (CalldataIntent, error) {
-		var req CommonIntent
-		if err := json.Unmarshal(raw, &req); err != nil {
-			return nil, err
-		}
-		switch req.Action {
-		case "midnight.take_lend", "midnight.take_borrow", "midnight.supply_collateral_take_borrow":
-			return parityIntent[MidnightTakeIntent](raw)
-		default:
-			return parityIntent[MidnightOfferManagementIntent](raw)
-		}
-	}, nil)
+	runParity(t, "offers", midnightOfferParityIntent, nil)
 }
 
 func TestMidnightTakeJSONGuard(t *testing.T) {
@@ -186,6 +188,6 @@ func TestMidnightOfferManagement(t *testing.T) {
 		intent = vector.Intent
 		intent.Action = action
 		_, err := VerifyCalldata(intent, vector.Calls)
-		requireError[*CalldataUnsupportedError](t, err, action, &call.ID)
+		requireError[*CalldataTargetError](t, err, "to", &call.ID)
 	}
 }

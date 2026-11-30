@@ -1,6 +1,17 @@
 # Changelog
 
-## v0.2.0 (planned)
+## v0.3.0 (planned)
+
+- Matches
+  [`@morpho-org/calldata-verifier@0.3.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.3.0).
+- Verifies Midnight `make_lend`, `make_borrow`, `make_repay`, and
+  `make_withdraw` calls against their decompressed offer payload, rebuilt offer
+  tree, and activated root, including `make_lend` funded from a variable-rate
+  Blue market.
+- Adds `PriceRatifierV1`, `RateRatifierV1`, and
+  `MidnightBlueBuyCallbackFactory` to `Deployment` and the shipped registry.
+
+## v0.2.0
 
 - First Go release, matching
   [`@morpho-org/calldata-verifier@0.2.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.2.0).
