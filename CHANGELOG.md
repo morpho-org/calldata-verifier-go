@@ -1,6 +1,17 @@
 # Changelog
 
-## v0.2.0 (planned)
+## v0.3.0 (planned)
+
+- Matches
+  [`@morpho-org/calldata-verifier@0.3.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.3.0).
+- Verifies Midnight `make_lend`, `make_borrow`, `make_repay`, and
+  `make_withdraw` calls against their decompressed offer payload, rebuilt offer
+  tree, and activated root, including `make_lend` funded from a variable-rate
+  Blue market.
+- Adds `PriceRatifierV1`, `RateRatifierV1`, and
+  `MidnightBlueBuyCallbackFactory` to `Deployment` and the shipped registry.
+
+## v0.2.0
 
 - First Go release, matching
   [`@morpho-org/calldata-verifier@0.2.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.2.0).
@@ -10,10 +21,7 @@
   the direct core route. The registry includes Midnight deployments on eight
   additional chains.
 - Known limits: Vault native funding checks a budget but does not require a
-  nonzero value. Midnight `make_*` actions are verified against their offer
-  payload and activated root, porting sdks-internal#1288 and #1290 (TypeScript
-  calldata-verifier 0.3.0 at sdks-internal 61a288b) ahead of its release,
-  including `make_lend` funded from a variable rate market. Static
+  nonzero value. Midnight `make_*` actions are unsupported. Static
   verification is not a simulation or a check of current chain state. See
   [known limitations](README.md#known-limitations).
 

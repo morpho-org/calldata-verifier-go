@@ -193,7 +193,7 @@ func TestMidnightUnitsBuyPull(t *testing.T) {
 	}
 }
 
-// midnight.test.ts: Midnight take guards added after 0.2.0.
+// midnight.test.ts: Midnight take guards.
 func TestMidnightTakeGuards(t *testing.T) {
 	vector := loadVectors[MidnightMarketIntent](t, "midnight-vectors.json")["repay_native"]
 	last := vector.Calls[len(vector.Calls)-1]

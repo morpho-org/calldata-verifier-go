@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 
 const require = createRequire(import.meta.url);
 const read = (name) => JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), "utf8"));
-const families = ["vault", "blue", "midnight", "offers", "proof"];
+const families = ["vault", "blue", "midnight", "offers", "makers", "proof"];
 const staticFamilies = ["vault", "blue", "midnight", "midnight-offers"];
 const intentJSONVectors = read("intent-json-vectors.json");
 const defaultJWKS = read("action-proof-jwks.json");

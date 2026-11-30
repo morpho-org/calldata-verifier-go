@@ -189,7 +189,7 @@ external checks or simulation.
   taken.
 
 The default registry and ABIs are embedded from the pinned
-`@morpho-org/calldata-verifier@0.2.0` reference. For additional trusted deployments,
+`@morpho-org/calldata-verifier@0.3.0` reference. For additional trusted deployments,
 construct a `Registry` with `NewRegistry` and supply it in `VerifyOptions`.
 Registry construction copies the input, does not affect other verifications,
 and rejects any conflicting default address. Never populate the registry from
@@ -282,19 +282,13 @@ the static verifier still rejects calls that do not match the original intent.
 An authentication error is a `CalldataProofError`; do not fall back to the
 proof-free path if your application requires proof.
 
-### Known differences from TypeScript 0.2.0
+### Known differences from TypeScript 0.3.0
 
 - Go takes typed intents and calls, not arbitrary JavaScript objects. If you
   decode JSON into those types, the Go decoder can reject inputs that
   TypeScript ignores or accepts, and malformed JSON can produce a decoding
   error before the verifier runs. Include `"max_fee_bps": 0` explicitly for a
   zero fee cap in JSON; a prefilled Go zero is indistinguishable from an unset cap.
-- Make-offer verification ports the rule in
-  [sdks-internal#1288](https://github.com/morpho-org/sdks-internal/pull/1288)
-  and [#1290](https://github.com/morpho-org/sdks-internal/pull/1290) as of
-  sdks-internal `61a288b`, the unreleased TypeScript calldata-verifier 0.3.0.
-  TypeScript 0.2.0 returns `CalldataUnsupportedError` for every
-  `midnight.make_*` action.
 - Go treats an empty `CollateralSupplies` on `midnight.make_borrow` like an
   absent one, because `omitempty` drops it from the request JSON. TypeScript
   treats an explicit `collateral_supplies: []` as a collateral request and
@@ -308,7 +302,7 @@ proof-free path if your application requires proof.
   `UnsupportedChainIdError`.
 - Go decompresses make-offer payloads with `compress/gzip`, which rejects a
   gzip stream with a wrong checksum or size trailer, a truncated trailer, or
-  trailing bytes after the last member. The TypeScript draft's decompressor
+  trailing bytes after the last member. The TypeScript verifier's decompressor
   does not check these. The offers checked are the same either way, because
   the rebuilt tree must equal the activated root.
 - Go's JSON decoder replaces unpaired UTF-16 surrogate escapes with U+FFFD;

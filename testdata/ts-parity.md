@@ -1,15 +1,15 @@
 # TypeScript test parity
 
-Reference: the source of `@morpho-org/calldata-verifier@0.2.0`,
-`cbb912ca2585b8590cc5fb71189a9387b8cd06ca`.
+Reference: the source of `@morpho-org/calldata-verifier@0.3.0`,
+`b111ae0c6599dbcc67f3e36ffe10614cab2ca97e`.
 
-All **214 declarations** are accounted for: **23 mapped** to existing Go
-tests, **182 ported** as **837 distinct verifier inputs**, and **9 JS-only**.
+All **265 declarations** are accounted for: **23 mapped** to existing Go
+tests, **233 ported** as **926 distinct verifier inputs**, and **9 JS-only**.
 A declaration using `it.each` or `test.each` may expand to multiple tests. The
 parenthesized counts below are distinct verifier inputs per ported declaration,
 including distinct verifier calls made within a single test.
 
-The five `ts-parity-*.json` files were recorded by running the pinned suite with a
+The six `ts-parity-*.json` files were recorded by running the pinned suite with a
 test-only wrapper around `verifyCalldata`. They preserve the inputs, decoded call
 trees and ABI arguments, or the reported error class, field and call ID. The Go
 replay normalizes ABI integers to decimal strings, hex to lowercase, and tuple
@@ -159,22 +159,73 @@ See [regeneration instructions](parity-generation.md) when updating the pin.
 | `midnight.test.ts:1962` | rejects non-empty $label in midnightBundlesV2CancelAndMake | 4 | Ported: `TestParityMidnight/midnight.test.ts:1962` (17) |
 | `midnight.test.ts:2018` | rejects zero deadline, zero value, budget overrun, non-wNative collateral, and unauthorized funding | 4 | Ported: `TestParityMidnight/midnight.test.ts:2018` (11) |
 | `midnight.test.ts:2104` | rejects tampered prerequisites on native supply_collateral | 4 | Ported: `TestParityMidnight/midnight.test.ts:2104` (4) |
-| `midnightOffers.test.ts:87` | verifies %s | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:87` (6) |
-| `midnightOffers.test.ts:94` | checks the group, market, amount and optional maker against the request | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:94` (6) |
-| `midnightOffers.test.ts:122` | rejects lowering the encoded min_assets floor on a borrow take | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:122` (2) |
-| `midnightOffers.test.ts:149` | rejects raising the encoded max_assets cap on a lend take | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:149` (2) |
-| `midnightOffers.test.ts:184` | checks the group inside every fill | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:184` (1) |
-| `midnightOffers.test.ts:214` | rejects $mutation in the same group with maker omitted | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:214` (2) |
-| `midnightOffers.test.ts:277` | rejects a take with a rate guard that cannot be verified locally | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:277` (1) |
-| `midnightOffers.test.ts:287` | rejects wrong-side and unknown guards on $0.intent.action | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:287` (6) |
-| `midnightOffers.test.ts:306` | checks the cancel group, owner, amount and nested calldata | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:306` (5) |
-| `midnightOffers.test.ts:351` | rejects invalid cancellation groups ($group) | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:351` (6) |
-| `midnightOffers.test.ts:392` | rejects an empty batch of cancellations | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:392` (1) |
-| `midnightOffers.test.ts:413` | rejects a non-cancellation call on the Midnight contract | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:413` (1) |
-| `midnightOffers.test.ts:435` | checks a funding withdrawal against the backend's direct Blue withdrawal shape | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:435` (8) |
-| `midnightOffers.test.ts:465` | rejects a different Blue selector for withdrawing funding | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:465` (1) |
-| `midnightOffers.test.ts:481` | rejects invalid funding address %s | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:481` (2) |
-| `midnightOffers.test.ts:502` | rejects a publication for %s with a typed unsupported error | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:502` (4) |
+| `midnight.test.ts:2167` | rejects native value when the intent has no funding | 4 | Ported: `TestParityMidnight/midnight.test.ts:2167` (1) |
+| `midnight.test.ts:2177` | rejects a MidnightBundlesV2 function outside the take rules | 4 | Ported: `TestParityMidnight/midnight.test.ts:2177` (1) |
+| `midnightMakers.test.ts:363` | default: accepts the Actions API %s fixture | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:363` (6) |
+| `midnightMakers.test.ts:377` | behavior: accepts an SDK-built $action $type publication | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:377` (8) |
+| `midnightMakers.test.ts:389` | behavior: accepts collateral supplied with native funding on make_borrow | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:389` (1) |
+| `midnightMakers.test.ts:398` | behavior: verifies a variable-rate funded make_lend | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:398` (2) |
+| `midnightMakers.test.ts:405` | error: variable-rate make_lend with $mutation | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:405` (3) |
+| `midnightMakers.test.ts:439` | behavior: variable-rate make_lend offers carry an unbounded asset cap | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:439` (1) |
+| `midnightMakers.test.ts:452` | error: rejects a callback salt hashed over the published asset caps | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:452` (1) |
+| `midnightMakers.test.ts:462` | error: rejects a variable-rate make_lend with $mutation | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:462` (2) |
+| `midnightMakers.test.ts:478` | error: rejects variable-rate offers capped at the funded amount | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:478` (1) |
+| `midnightMakers.test.ts:486` | error: rejects variable-rate offers without the derived callback | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:486` (1) |
+| `midnightMakers.test.ts:495` | error: rejects Blue parking without a variable-rate funding source | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:495` (1) |
+| `midnightMakers.test.ts:505` | error: rejects a wallet approval to Midnight on a variable-rate make_lend | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:505` (1) |
+| `midnightMakers.test.ts:520` | error: rejects an offer with $mutation | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:520` (10) |
+| `midnightMakers.test.ts:584` | error: rejects a sell offer paying another receiver | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:584` (1) |
+| `midnightMakers.test.ts:592` | error: rejects a rate leaf committing another rate | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:592` (1) |
+| `midnightMakers.test.ts:607` | error: rejects a restricted taker | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:607` (1) |
+| `midnightMakers.test.ts:615` | error: rejects a hidden extra offer before decoding it | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:615` (1) |
+| `midnightMakers.test.ts:626` | error: rejects a payload with fewer offers than entries | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:626` (1) |
+| `midnightMakers.test.ts:644` | error: CalldataUnsupportedError for an unknown funding source | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:644` (1) |
+| `midnightMakers.test.ts:662` | error: rejects a root that does not commit to the payload | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:662` (1) |
+| `midnightMakers.test.ts:674` | error: CalldataDecodeError on $mutation | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:674` (3) |
+| `midnightMakers.test.ts:693` | error: rejects a publication with $mutation | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:693` (6) |
+| `midnightMakers.test.ts:740` | error: rejects a publication sent to Midnight directly | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:740` (1) |
+| `midnightMakers.test.ts:751` | error: rejects a mismatched amount unit | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:751` (1) |
+| `midnightMakers.test.ts:764` | error: rejects a loan-token approval $mutation | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:764` (3) |
+| `midnightMakers.test.ts:806` | error: rejects a loan-token approval on make_borrow | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:806` (1) |
+| `midnightMakers.test.ts:822` | error: rejects collateral on a request without collateral_supplies | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:822` (1) |
+| `midnightMakers.test.ts:836` | error: rejects native value above the collateral amount | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:836` (1) |
+| `midnightMakers.test.ts:851` | error: rejects a rate request entry without rate_wad | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:851` (1) |
+| `midnightMakers.test.ts:871` | error: CalldataDecodeError on a payload that inflates past the size cap | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:871` (1) |
+| `midnightMakers.test.ts:895` | error: rejects a non-object offer entry | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:895` (1) |
+| `midnightMakers.test.ts:916` | error: rejects an unsorted collateral tuple on make_borrow | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:916` (2) |
+| `midnightMakers.test.ts:956` | behavior: accepts a rate entry without a tick | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:956` (1) |
+| `midnightMakers.test.ts:971` | error: rejects an unknown offers type | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:971` (1) |
+| `midnightMakers.test.ts:986` | error: rejects a proof sibling that does not match the activated root | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:986` (1) |
+| `midnightMakers.test.ts:1013` | error: rejects a variable-rate make_lend that parks $mutation | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1013` (2) |
+| `midnightMakers.test.ts:1037` | error: rejects payload items whose ratifier data cannot rebuild the tree | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1037` (1) |
+| `midnightMakers.test.ts:1058` | error: rejects a collateral market whose id cannot be computed | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1058` (1) |
+| `midnightMakers.test.ts:1080` | error: rejects a collateral market on $mutation | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1080` (3) |
+| `midnightMakers.test.ts:1102` | error: rejects native value without wrapped-native collateral | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1102` (2) |
+| `midnightMakers.test.ts:1124` | error: rejects a Blue market whose loan token differs from the offers' | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1124` (1) |
+| `midnightMakers.test.ts:1158` | default | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1158` (1) |
+| `midnightMakers.test.ts:1163` | error: rejects $mutation | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1163` (3) |
+| `midnightMakers.test.ts:1190` | error: rejects native value on a non-wrapped-native loan token | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1190` (1) |
+| `midnightMakers.test.ts:1205` | error: rejects native value above the funding budget | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1205` (1) |
+| `midnightMakers.test.ts:1219` | error: rejects another MidnightBundlesV2 function | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1219` (1) |
+| `midnightMakers.test.ts:1251` | error: rejects a price entry without a tick | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1251` (1) |
+| `midnightMakers.test.ts:1271` | error: rejects grouped offers that mix loan tokens | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1271` (1) |
+| `midnightMakers.test.ts:1308` | error: rejects a sparse offer entry list | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1308` (1) |
+| `midnightMakers.test.ts:1325` | error: rejects a native-funded variable-rate approval that covers only the ERC-20 part | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:1325` (1) |
+| `midnightOffers.test.ts:72` | verifies %s | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:72` (6) |
+| `midnightOffers.test.ts:79` | checks the group, market, amount and optional maker against the request | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:79` (6) |
+| `midnightOffers.test.ts:107` | rejects lowering the encoded min_assets floor on a borrow take | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:107` (2) |
+| `midnightOffers.test.ts:134` | rejects raising the encoded max_assets cap on a lend take | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:134` (2) |
+| `midnightOffers.test.ts:169` | checks the group inside every fill | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:169` (1) |
+| `midnightOffers.test.ts:199` | rejects $mutation in the same group with maker omitted | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:199` (2) |
+| `midnightOffers.test.ts:262` | rejects a take with a rate guard that cannot be verified locally | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:262` (1) |
+| `midnightOffers.test.ts:272` | rejects wrong-side and unknown guards on $0.intent.action | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:272` (6) |
+| `midnightOffers.test.ts:291` | checks the cancel group, owner, amount and nested calldata | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:291` (5) |
+| `midnightOffers.test.ts:336` | rejects invalid cancellation groups ($group) | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:336` (6) |
+| `midnightOffers.test.ts:377` | rejects an empty batch of cancellations | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:377` (1) |
+| `midnightOffers.test.ts:398` | rejects a non-cancellation call on the Midnight contract | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:398` (1) |
+| `midnightOffers.test.ts:420` | checks a funding withdrawal against the backend's direct Blue withdrawal shape | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:420` (8) |
+| `midnightOffers.test.ts:450` | rejects a different Blue selector for withdrawing funding | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:450` (1) |
+| `midnightOffers.test.ts:466` | rejects invalid funding address %s | 5 | Ported: `TestParityMidnightOffers/midnightOffers.test.ts:466` (2) |
 | `midnightOffersSdk.test.ts:60` | rejects a group value that cannot be converted to a regex input | 5 | Ported: `TestParityMidnightOffers/midnightOffersSdk.test.ts:60` (1) |
 | `midnightOffersSdk.test.ts:79` | rejects a single take fill with a different $field | 5 | Ported: `TestParityMidnightOffers/midnightOffersSdk.test.ts:79` (4) |
 | `midnightOffersSdk.test.ts:147` | rejects the collateral take action without collateral supplies | 5 | Ported: `TestParityMidnightOffers/midnightOffersSdk.test.ts:147` (2) |

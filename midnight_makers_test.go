@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"math/big"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -13,31 +12,13 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 )
 
-// makerParityRevision is the sdks-internal main commit (after #1290) whose make-offer suite
-// generate-maker-parity.py captured. Fold the fixture into the ts-parity files
-// once the pin in generate-snapshot.ts includes the released make-offer rule.
-const makerParityRevision = "61a288bc9170062ac356ff01ef7785158a161fcd"
-
 func TestParityMidnightMakers(t *testing.T) {
-	runParityFixture(t, "testdata/pending-parity-makers.json", makerParityRevision, nil, midnightOfferParityIntent, nil)
-}
-
-var makerParityPin = regexp.MustCompile(`(?m)^revision = "([a-f0-9]{40})"\r?$`)
-
-func TestMakerParityPin(t *testing.T) {
-	generator, err := os.ReadFile("generate-maker-parity.py")
-	if err != nil {
-		t.Fatal(err)
-	}
-	pin := makerParityPin.FindSubmatch(generator)
-	if len(pin) != 2 || string(pin[1]) != makerParityRevision {
-		t.Fatal("make-offer parity generator and Go pins differ")
-	}
+	runParity(t, "makers", midnightOfferParityIntent, nil)
 }
 
 func makerCase(t *testing.T, name string) (MidnightOfferManagementIntent, []CalldataCall) {
 	t.Helper()
-	data, err := os.ReadFile("testdata/pending-parity-makers.json")
+	data, err := os.ReadFile("testdata/ts-parity-makers.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,16 +279,4 @@ func TestMidnightMakeBorrowEmptyCollateral(t *testing.T) {
 	id := collateralCalls[len(collateralCalls)-1].ID
 	_, err := VerifyCalldata(collateral, collateralCalls)
 	requireError[*CalldataCallError](t, err, "collateral_supplies", &id)
-}
-
-func TestMakerParityPinCRLF(t *testing.T) {
-	generator, err := os.ReadFile("generate-maker-parity.py")
-	if err != nil {
-		t.Fatal(err)
-	}
-	crlf := bytes.ReplaceAll(generator, []byte("\n"), []byte("\r\n"))
-	pin := makerParityPin.FindSubmatch(crlf)
-	if len(pin) != 2 || string(pin[1]) != makerParityRevision {
-		t.Fatal("make-offer parity pin not found in a CRLF checkout")
-	}
 }

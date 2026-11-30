@@ -15,6 +15,7 @@ owner = {
     "blue": "blue",
     "blueSdk": "blue",
     "midnight": "midnight",
+    "midnightMakers": "makers",
     "midnightSdk": "midnight",
     "midnightOffers": "offers",
     "midnightOffersSdk": "offers",
@@ -48,7 +49,7 @@ json_type_errors = {
     ("verifyCalldata", 228, "max_fee_bps"): "max_fee_bps",
     ("verifyCalldata", 914, "market"): "market",
     ("blue", 143, "market"): "market",
-    ("midnightOffers", 351, "groups"): "groups",
+    ("midnightOffers", 336, "groups"): "groups",
     ("actionProof", 291, "proof.exchange"): "RequestID",
 }
 
@@ -141,9 +142,9 @@ def main():
         grouped[family][name][compact] = vector
     stale = []
     for family, test_file in {
-        "blue": "blue_test.go", "midnight": "midnight_test.go",
-        "offers": "midnight_offers_test.go", "proof": "action_proof_test.go",
-        "vault": "parity_test.go",
+        "blue": "blue_test.go", "makers": "midnight_makers_test.go",
+        "midnight": "midnight_test.go", "offers": "midnight_offers_test.go",
+        "proof": "action_proof_test.go", "vault": "parity_test.go",
     }.items():
         if not (root / test_file).is_file():
             continue
