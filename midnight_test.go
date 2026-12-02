@@ -130,6 +130,9 @@ func TestMidnightSellWithdrawal(t *testing.T) {
 			sell := func(reduceOnly bool) CalldataCall {
 				return changeArgs(t, "midnightBundle", call, func(args []any) {
 					args[3] = reduceOnly
+					if reduceOnly {
+						args[9] = converted[midnightMarket](args[0]).Maturity
+					}
 				})
 			}
 			if _, err := VerifyCalldata(intent, []CalldataCall{grant, sell(reduceOnly)}); err != nil {
@@ -141,6 +144,38 @@ func TestMidnightSellWithdrawal(t *testing.T) {
 				intent.Amount.Unit = "all"
 				_, err = VerifyCalldata(intent, []CalldataCall{grant, sell(reduceOnly)})
 				requireError[*CalldataCallError](t, err, "offers", &call.ID)
+			}
+		})
+	}
+}
+
+func TestMidnightBorrowDeadline(t *testing.T) {
+	market := loadVectors[MidnightMarketIntent](t, "midnight-vectors.json")["borrow_exactAssets"]
+	offers := loadVectors[MidnightTakeIntent](t, "midnight-offers-vectors.json")
+	take := offers["exactUnits"]
+	withCollateral := offers["borrowWithCollateral"]
+	for _, tc := range []struct {
+		intent CalldataIntent
+		calls  []CalldataCall
+	}{
+		{market.Intent, market.Calls},
+		{take.Intent, take.Calls},
+		{withCollateral.Intent, withCollateral.Calls},
+	} {
+		t.Run(tc.intent.calldataIntent().Action, func(t *testing.T) {
+			last := len(tc.calls) - 1
+			calls := slices.Clone(tc.calls)
+			for _, remaining := range []int64{7201, 7200, 7199} {
+				calls[last] = changeArgs(t, "midnightBundle", tc.calls[last], func(args []any) {
+					maturity := converted[midnightMarket](args[0]).Maturity
+					args[9] = new(big.Int).Sub(maturity, big.NewInt(remaining))
+				})
+				_, err := VerifyCalldata(tc.intent, calls)
+				if remaining < 7200 {
+					requireError[*CalldataAmountError](t, err, "deadline", &calls[last].ID)
+				} else if err != nil {
+					t.Fatalf("%d seconds to maturity: %v", remaining, err)
+				}
 			}
 		})
 	}

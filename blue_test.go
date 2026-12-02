@@ -140,6 +140,23 @@ func TestBlueReallocations(t *testing.T) {
 	if err := verify(idle, market); err != nil {
 		t.Fatal(err)
 	}
+	t.Run("repeated market route", func(t *testing.T) {
+		if err := verify(market, idle, market); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("distinct idle destinations", func(t *testing.T) {
+		newVault, newAdapter := idle, idle
+		newVault.Vault, newAdapter.Adapter = idle.Adapter, idle.Vault
+		if err := verify(idle, newVault, newAdapter); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("repeated idle destination with distinct source params", func(t *testing.T) {
+		again := idle
+		again.SourceMarketParams = market.SourceMarketParams
+		requireError[*CalldataCallError](t, verify(idle, market, again), "reallocations", &call.ID)
+	})
 	requireError[*CalldataCallError](t, verify(idle, idle), "reallocations", &call.ID)
 	t.Run("market source without adapter", func(t *testing.T) {
 		bad := market

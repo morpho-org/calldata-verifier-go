@@ -1,10 +1,10 @@
 # TypeScript test parity
 
-Reference: the source of `@morpho-org/calldata-verifier@0.3.0`,
-`b111ae0c6599dbcc67f3e36ffe10614cab2ca97e`.
+Reference: the source of `@morpho-org/calldata-verifier@0.4.0`,
+`139ecfe925f61b48b3f06c0eb9add6e5bc6717c4`.
 
-All **265 declarations** are accounted for: **23 mapped** to existing Go
-tests, **233 ported** as **926 distinct verifier inputs**, and **9 JS-only**.
+All **269 declarations** are accounted for: **24 mapped** to existing Go
+tests, **236 ported** as **937 distinct verifier inputs**, and **9 JS-only**.
 A declaration using `it.each` or `test.each` may expand to multiple tests. The
 parenthesized counts below are distinct verifier inputs per ported declaration,
 including distinct verifier calls made within a single test.
@@ -84,22 +84,23 @@ See [regeneration instructions](parity-generation.md) when updating the pin.
 | `blue.test.ts:668` | rejects an altered refinance destination | 3 | Ported: `TestParityBlue/blue.test.ts:668` (1) |
 | `blue.test.ts:678` | requires the liquidation buffer for $intent.action | 3 | Ported: `TestParityBlue/blue.test.ts:678` (3) |
 | `blue.test.ts:754` | checks embedded funding permit kinds and ABI payloads | 3 | Ported: `TestParityBlue/blue.test.ts:754` (7) |
-| `blue.test.ts:808` | accepts distinct idle and market sources, and rejects invalid reallocations | 3 | Ported: `TestParityBlue/blue.test.ts:808` (10) |
-| `blue.test.ts:904` | checks both legs when a borrow or repay includes collateral | 3 | Ported: `TestParityBlue/blue.test.ts:904` (2) |
-| `blue.test.ts:919` | rejects an unexpected $changed on a Blue collateral supply | 3 | Ported: `TestParityBlue/blue.test.ts:919` (5) |
-| `blue.test.ts:979` | rejects unexpected $changed in a Blue borrow with no supply | 3 | Ported: `TestParityBlue/blue.test.ts:979` (2) |
-| `blue.test.ts:1013` | rejects unexpected $changed in a Blue repay with no withdrawal | 3 | Ported: `TestParityBlue/blue.test.ts:1013` (2) |
-| `blue.test.ts:1052` | rejects a zero-asset reallocation in $intent.action | 3 | Ported: `TestParityBlue/blue.test.ts:1052` (2) |
-| `blue.test.ts:1121` | rejects encoded repayment %s for a Blue collateral-only withdrawal | 3 | Ported: `TestParityBlue/blue.test.ts:1121` (5) |
-| `blue.test.ts:1165` | rejects a zero maximum in an all-mode Blue repay | 3 | Ported: `TestParityBlue/blue.test.ts:1165` (2) |
-| `blue.test.ts:1192` | does not allow an all-withdrawal fee to pay another account | 3 | Ported: `TestParityBlue/blue.test.ts:1192` (1) |
-| `blue.test.ts:1199` | does not allow a repay-only call to withdraw collateral | 3 | Ported: `TestParityBlue/blue.test.ts:1199` (1) |
-| `blueSdk.test.ts:61` | requires the Base bundle for a Base Blue supply | 3 | Ported: `TestParityBlue/blueSdk.test.ts:61` (2) |
-| `blueSdk.test.ts:83` | verifies an ERC-2612 permit encoded by the Blue supply builder | 3 | Ported: `TestParityBlue/blueSdk.test.ts:83` (1) |
-| `blueSdk.test.ts:128` | verifies an SDK-built Blue withdraw in all mode and rejects $pair | 3 | Ported: `TestParityBlue/blueSdk.test.ts:128` (3) |
-| `blueSdk.test.ts:159` | verifies an SDK-built Blue repay in all mode and rejects $pair | 3 | Ported: `TestParityBlue/blueSdk.test.ts:159` (4) |
-| `blueSdk.test.ts:200` | rejects changing only the shares on an SDK-built exact-share repay | 3 | Ported: `TestParityBlue/blueSdk.test.ts:200` (2) |
-| `blueSdk.test.ts:307` | verifies SDK-built $intent.action and rejects modified parameters | 3 | Ported: `TestParityBlue/blueSdk.test.ts:307` (57) |
+| `blue.test.ts:808` | accepts distinct idle and market sources, and rejects invalid reallocations | 3 | Ported: `TestParityBlue/blue.test.ts:808` (13) |
+| `blue.test.ts:917` | checks both legs when a borrow or repay includes collateral | 3 | Ported: `TestParityBlue/blue.test.ts:917` (2) |
+| `blue.test.ts:932` | rejects an unexpected $changed on a Blue collateral supply | 3 | Ported: `TestParityBlue/blue.test.ts:932` (5) |
+| `blue.test.ts:992` | rejects unexpected $changed in a Blue borrow with no supply | 3 | Ported: `TestParityBlue/blue.test.ts:992` (2) |
+| `blue.test.ts:1026` | rejects unexpected $changed in a Blue repay with no withdrawal | 3 | Ported: `TestParityBlue/blue.test.ts:1026` (2) |
+| `blue.test.ts:1065` | rejects a zero-asset reallocation in $intent.action | 3 | Ported: `TestParityBlue/blue.test.ts:1065` (2) |
+| `blue.test.ts:1134` | rejects encoded repayment %s for a Blue collateral-only withdrawal | 3 | Ported: `TestParityBlue/blue.test.ts:1134` (5) |
+| `blue.test.ts:1178` | rejects a zero maximum in an all-mode Blue repay | 3 | Ported: `TestParityBlue/blue.test.ts:1178` (2) |
+| `blue.test.ts:1205` | does not allow an all-withdrawal fee to pay another account | 3 | Ported: `TestParityBlue/blue.test.ts:1205` (1) |
+| `blue.test.ts:1212` | does not allow a repay-only call to withdraw collateral | 3 | Ported: `TestParityBlue/blue.test.ts:1212` (1) |
+| `blueSdk.test.ts:62` | requires the Base bundle for a Base Blue supply | 3 | Ported: `TestParityBlue/blueSdk.test.ts:62` (2) |
+| `blueSdk.test.ts:84` | verifies an ERC-2612 permit encoded by the Blue supply builder | 3 | Ported: `TestParityBlue/blueSdk.test.ts:84` (1) |
+| `blueSdk.test.ts:129` | verifies an SDK-built Blue withdraw in all mode and rejects $pair | 3 | Ported: `TestParityBlue/blueSdk.test.ts:129` (3) |
+| `blueSdk.test.ts:160` | verifies an SDK-built Blue repay in all mode and rejects $pair | 3 | Ported: `TestParityBlue/blueSdk.test.ts:160` (4) |
+| `blueSdk.test.ts:201` | rejects changing only the shares on an SDK-built exact-share repay | 3 | Ported: `TestParityBlue/blueSdk.test.ts:201` (2) |
+| `blueSdk.test.ts:239` | verifies an SDK-built Blue withdraw with an idle reallocation and rejects a tampered one | 3 | Ported: `TestParityBlue/blueSdk.test.ts:239` (3) |
+| `blueSdk.test.ts:371` | verifies SDK-built $intent.action and rejects modified parameters | 3 | Ported: `TestParityBlue/blueSdk.test.ts:371` (57) |
 | `checks.test.ts:26` | rejects %s as an unsigned decimal amount | 2 | Mapped: `TestCheckNumericBounds` |
 | `checks.test.ts:39` | rejects invalid referral bps %j with a zero encoded fee | 2 | Mapped: `TestCheckNumericBounds` |
 | `checks.test.ts:62` | rejects ETH sent to a token approval | 2 | Mapped: `TestApprovalAndCanonicalEncoding` |
@@ -107,60 +108,61 @@ See [regeneration instructions](parity-generation.md) when updating the pin.
 | `checks.test.ts:85` | rejects trailing bytes only in nested calldata | 2 | Mapped: `TestApprovalAndCanonicalEncoding` |
 | `checks.test.ts:100` | rejects calldata with %s | 2 | Mapped: `TestApprovalAndCanonicalEncoding` |
 | `checks.test.ts:116` | rejects an odd hex suffix even when the decoded arguments are unchanged | 2 | Mapped: `TestApprovalAndCanonicalEncoding` |
-| `midnight.test.ts:38` | rejects all mode and unknown units on collateral supplies | 4 | Ported: `TestParityMidnight/midnight.test.ts:38` (2) |
-| `midnight.test.ts:53` | verifies %s and rejects another market | 4 | Mapped: `TestMidnightMarketVectors` |
-| `midnight.test.ts:65` | rejects different amounts and fees | 4 | Ported: `TestParityMidnight/midnight.test.ts:65` (2) |
-| `midnight.test.ts:78` | rejects $fixture.intent.action with the wrong repay type | 4 | Ported: `TestParityMidnight/midnight.test.ts:78` (4) |
-| `midnight.test.ts:105` | rejects a full direct repay with asset cap %s | 4 | Ported: `TestParityMidnight/midnight.test.ts:105` (3) |
-| `midnight.test.ts:142` | rejects a Midnight fee above the requested rate but within max_fee_bps | 4 | Ported: `TestParityMidnight/midnight.test.ts:142` (2) |
-| `midnight.test.ts:153` | accepts no guard on $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:153` (3) |
-| `midnight.test.ts:162` | checks approval tokens and authorization spender, owner, uniqueness and route | 4 | Ported: `TestParityMidnight/midnight.test.ts:162` (6) |
-| `midnight.test.ts:218` | rejects a registered spender that is not the Midnight call target | 4 | Ported: `TestParityMidnight/midnight.test.ts:218` (2) |
-| `midnight.test.ts:237` | requires an approval to cover the encoded pull on $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:237` (4) |
-| `midnight.test.ts:259` | requires a zero approval to be immediately followed by a positive approval | 4 | Ported: `TestParityMidnight/midnight.test.ts:259` (4) |
-| `midnight.test.ts:297` | rejects a Midnight prerequisite with %s authorization | 4 | Ported: `TestParityMidnight/midnight.test.ts:297` (2) |
-| `midnight.test.ts:333` | checks the side, units, maker, and receiver of a borrow | 4 | Ported: `TestParityMidnight/midnight.test.ts:333` (4) |
-| `midnight.test.ts:394` | rejects a Midnight borrow with $change | 4 | Ported: `TestParityMidnight/midnight.test.ts:394` (4) |
-| `midnight.test.ts:444` | rejects a Midnight borrow with $change | 4 | Ported: `TestParityMidnight/midnight.test.ts:444` (2) |
-| `midnight.test.ts:490` | rejects a Midnight lend with $change | 4 | Ported: `TestParityMidnight/midnight.test.ts:490` (2) |
-| `midnight.test.ts:532` | rejects a direct repay with tampered flags, fills or collateral receiver | 4 | Ported: `TestParityMidnight/midnight.test.ts:532` (7) |
-| `midnight.test.ts:631` | rejects a zero collateral receiver on a %s repay with a withdrawal | 4 | Ported: `TestParityMidnight/midnight.test.ts:631` (4) |
-| `midnight.test.ts:704` | rejects loan-token approval when direct repay only withdraws collateral | 4 | Ported: `TestParityMidnight/midnight.test.ts:704` (3) |
-| `midnight.test.ts:764` | checks zero and whole-balance collateral withdrawals on $intent.action ($intent.amount.unit) | 4 | Ported: `TestParityMidnight/midnight.test.ts:764` (20) |
-| `midnight.test.ts:861` | accepts a zero collateral receiver on repay-only $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:861` (2) |
-| `midnight.test.ts:912` | rejects a zero exact buy target | 4 | Ported: `TestParityMidnight/midnight.test.ts:912` (1) |
-| `midnight.test.ts:937` | rejects a finite units target for a full direct repay | 4 | Ported: `TestParityMidnight/midnight.test.ts:937` (2) |
-| `midnight.test.ts:966` | rejects an assets selector for a full direct repay even with a maximum target | 4 | Ported: `TestParityMidnight/midnight.test.ts:966` (1) |
-| `midnight.test.ts:992` | rejects a market repay with a maximum target in $unit mode | 4 | Ported: `TestParityMidnight/midnight.test.ts:992` (2) |
-| `midnight.test.ts:1031` | rejects an all-mode Midnight withdrawal via a units-target sell bundle | 4 | Ported: `TestParityMidnight/midnight.test.ts:1031` (1) |
-| `midnight.test.ts:1059` | rejects a decoded Midnight offer-publication selector as a market action | 4 | Ported: `TestParityMidnight/midnight.test.ts:1059` (1) |
-| `midnight.test.ts:1110` | rejects a selector for $wrong.intent.action when verifying $requested.intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:1110` (3) |
-| `midnight.test.ts:1143` | rejects zero exact core withdrawal and collateral amounts | 4 | Ported: `TestParityMidnight/midnight.test.ts:1143` (2) |
-| `midnight.test.ts:1193` | checks native value against the pull and verifies wrapped native token | 4 | Ported: `TestParityMidnight/midnight.test.ts:1193` (5) |
-| `midnight.test.ts:1298` | rejects rate guards that cannot be verified from calldata | 4 | Ported: `TestParityMidnight/midnight.test.ts:1298` (2) |
-| `midnight.test.ts:1315` | rejects wrong-side and unknown guards on %o | 4 | Ported: `TestParityMidnight/midnight.test.ts:1315` (8) |
-| `midnight.test.ts:1335` | rejects a missing amount on $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:1335` (3) |
-| `midnight.test.ts:1349` | rejects malformed collateral withdrawal requests with typed errors | 4 | Ported: `TestParityMidnight/midnight.test.ts:1349` (3) |
-| `midnight.test.ts:1373` | rejects collateral withdrawals on a lend that carries a leftover list | 4 | Ported: `TestParityMidnight/midnight.test.ts:1373` (1) |
-| `midnight.test.ts:1419` | rejects a fee on $intent.action that carries a leftover referral fee | 4 | Ported: `TestParityMidnight/midnight.test.ts:1419` (2) |
-| `midnight.test.ts:1467` | rejects null collateral lists instead of treating them as omitted | 4 | Ported: `TestParityMidnight/midnight.test.ts:1467` (2) |
-| `midnight.test.ts:1486` | rejects non-asset and non-unit amounts on direct withdraw | 4 | Ported: `TestParityMidnight/midnight.test.ts:1486` (1) |
-| `midnight.test.ts:1497` | checks explicit guards against the primary target for $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:1497` (6) |
-| `midnight.test.ts:1523` | rejects a lend whose pull exceeds the request's maximum assets | 4 | Ported: `TestParityMidnight/midnight.test.ts:1523` (1) |
-| `midnight.test.ts:1546` | rejects a units-target borrow that weakens a caller-specified minimum receipt | 4 | Ported: `TestParityMidnight/midnight.test.ts:1546` (2) |
-| `midnight.test.ts:1581` | requires the owner and receiver even for all withdrawals | 4 | Ported: `TestParityMidnight/midnight.test.ts:1581` (3) |
-| `midnight.test.ts:1610` | rejects zero encoded units for all-mode $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:1610` (4) |
-| `midnight.test.ts:1635` | rejects a zero all-mode leg in a core collateral withdrawal | 4 | Ported: `TestParityMidnight/midnight.test.ts:1635` (2) |
-| `midnight.test.ts:1676` | rejects a reordered collateral list when checking the market hash | 4 | Ported: `TestParityMidnight/midnight.test.ts:1676` (1) |
-| `midnight.test.ts:1702` | decodes all multicall legs and rejects a malformed leg | 4 | Ported: `TestParityMidnight/midnight.test.ts:1702` (2) |
-| `midnight.test.ts:1718` | rejects a core collateral withdrawal with invalid $change | 4 | Ported: `TestParityMidnight/midnight.test.ts:1718` (4) |
-| `midnight.test.ts:1890` | verifies native and auto-funded bundle supply with optional prerequisites | 4 | Ported: `TestParityMidnight/midnight.test.ts:1890` (2) |
-| `midnight.test.ts:1945` | still accepts direct core supplyCollateral when funding and expires_at are set | 4 | Ported: `TestParityMidnight/midnight.test.ts:1945` (4) |
-| `midnight.test.ts:1962` | rejects non-empty $label in midnightBundlesV2CancelAndMake | 4 | Ported: `TestParityMidnight/midnight.test.ts:1962` (17) |
-| `midnight.test.ts:2018` | rejects zero deadline, zero value, budget overrun, non-wNative collateral, and unauthorized funding | 4 | Ported: `TestParityMidnight/midnight.test.ts:2018` (11) |
-| `midnight.test.ts:2104` | rejects tampered prerequisites on native supply_collateral | 4 | Ported: `TestParityMidnight/midnight.test.ts:2104` (4) |
-| `midnight.test.ts:2167` | rejects native value when the intent has no funding | 4 | Ported: `TestParityMidnight/midnight.test.ts:2167` (1) |
-| `midnight.test.ts:2177` | rejects a MidnightBundlesV2 function outside the take rules | 4 | Ported: `TestParityMidnight/midnight.test.ts:2177` (1) |
+| `midnight.test.ts:39` | rejects all mode and unknown units on collateral supplies | 4 | Ported: `TestParityMidnight/midnight.test.ts:39` (2) |
+| `midnight.test.ts:54` | verifies %s and rejects another market | 4 | Mapped: `TestMidnightMarketVectors` |
+| `midnight.test.ts:66` | rejects a $intent.action deadline less than two hours before maturity | 4 | Ported: `TestParityMidnight/midnight.test.ts:66` (4) |
+| `midnight.test.ts:112` | rejects different amounts and fees | 4 | Ported: `TestParityMidnight/midnight.test.ts:112` (2) |
+| `midnight.test.ts:125` | rejects $fixture.intent.action with the wrong repay type | 4 | Ported: `TestParityMidnight/midnight.test.ts:125` (4) |
+| `midnight.test.ts:152` | rejects a full direct repay with asset cap %s | 4 | Ported: `TestParityMidnight/midnight.test.ts:152` (3) |
+| `midnight.test.ts:189` | rejects a Midnight fee above the requested rate but within max_fee_bps | 4 | Ported: `TestParityMidnight/midnight.test.ts:189` (2) |
+| `midnight.test.ts:200` | accepts no guard on $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:200` (3) |
+| `midnight.test.ts:209` | checks approval tokens and authorization spender, owner, uniqueness and route | 4 | Ported: `TestParityMidnight/midnight.test.ts:209` (6) |
+| `midnight.test.ts:265` | rejects a registered spender that is not the Midnight call target | 4 | Ported: `TestParityMidnight/midnight.test.ts:265` (2) |
+| `midnight.test.ts:284` | requires an approval to cover the encoded pull on $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:284` (4) |
+| `midnight.test.ts:306` | requires a zero approval to be immediately followed by a positive approval | 4 | Ported: `TestParityMidnight/midnight.test.ts:306` (4) |
+| `midnight.test.ts:344` | rejects a Midnight prerequisite with %s authorization | 4 | Ported: `TestParityMidnight/midnight.test.ts:344` (2) |
+| `midnight.test.ts:380` | checks the side, units, maker, and receiver of a borrow | 4 | Ported: `TestParityMidnight/midnight.test.ts:380` (4) |
+| `midnight.test.ts:441` | rejects a Midnight borrow with $change | 4 | Ported: `TestParityMidnight/midnight.test.ts:441` (4) |
+| `midnight.test.ts:491` | rejects a Midnight borrow with $change | 4 | Ported: `TestParityMidnight/midnight.test.ts:491` (2) |
+| `midnight.test.ts:537` | rejects a Midnight lend with $change | 4 | Ported: `TestParityMidnight/midnight.test.ts:537` (2) |
+| `midnight.test.ts:579` | rejects a direct repay with tampered flags, fills or collateral receiver | 4 | Ported: `TestParityMidnight/midnight.test.ts:579` (7) |
+| `midnight.test.ts:678` | rejects a zero collateral receiver on a %s repay with a withdrawal | 4 | Ported: `TestParityMidnight/midnight.test.ts:678` (4) |
+| `midnight.test.ts:751` | rejects loan-token approval when direct repay only withdraws collateral | 4 | Ported: `TestParityMidnight/midnight.test.ts:751` (3) |
+| `midnight.test.ts:811` | checks zero and whole-balance collateral withdrawals on $intent.action ($intent.amount.unit) | 4 | Ported: `TestParityMidnight/midnight.test.ts:811` (20) |
+| `midnight.test.ts:908` | accepts a zero collateral receiver on repay-only $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:908` (2) |
+| `midnight.test.ts:959` | rejects a zero exact buy target | 4 | Ported: `TestParityMidnight/midnight.test.ts:959` (1) |
+| `midnight.test.ts:984` | rejects a finite units target for a full direct repay | 4 | Ported: `TestParityMidnight/midnight.test.ts:984` (2) |
+| `midnight.test.ts:1013` | rejects an assets selector for a full direct repay even with a maximum target | 4 | Ported: `TestParityMidnight/midnight.test.ts:1013` (1) |
+| `midnight.test.ts:1039` | rejects a market repay with a maximum target in $unit mode | 4 | Ported: `TestParityMidnight/midnight.test.ts:1039` (2) |
+| `midnight.test.ts:1078` | rejects an all-mode Midnight withdrawal via a units-target sell bundle | 4 | Ported: `TestParityMidnight/midnight.test.ts:1078` (1) |
+| `midnight.test.ts:1106` | rejects a decoded Midnight offer-publication selector as a market action | 4 | Ported: `TestParityMidnight/midnight.test.ts:1106` (1) |
+| `midnight.test.ts:1157` | rejects a selector for $wrong.intent.action when verifying $requested.intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:1157` (3) |
+| `midnight.test.ts:1190` | rejects zero exact core withdrawal and collateral amounts | 4 | Ported: `TestParityMidnight/midnight.test.ts:1190` (2) |
+| `midnight.test.ts:1240` | checks native value against the pull and verifies wrapped native token | 4 | Ported: `TestParityMidnight/midnight.test.ts:1240` (5) |
+| `midnight.test.ts:1345` | rejects rate guards that cannot be verified from calldata | 4 | Ported: `TestParityMidnight/midnight.test.ts:1345` (2) |
+| `midnight.test.ts:1362` | rejects wrong-side and unknown guards on %o | 4 | Ported: `TestParityMidnight/midnight.test.ts:1362` (8) |
+| `midnight.test.ts:1382` | rejects a missing amount on $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:1382` (3) |
+| `midnight.test.ts:1396` | rejects malformed collateral withdrawal requests with typed errors | 4 | Ported: `TestParityMidnight/midnight.test.ts:1396` (3) |
+| `midnight.test.ts:1420` | rejects collateral withdrawals on a lend that carries a leftover list | 4 | Ported: `TestParityMidnight/midnight.test.ts:1420` (1) |
+| `midnight.test.ts:1466` | rejects a fee on $intent.action that carries a leftover referral fee | 4 | Ported: `TestParityMidnight/midnight.test.ts:1466` (2) |
+| `midnight.test.ts:1514` | rejects null collateral lists instead of treating them as omitted | 4 | Ported: `TestParityMidnight/midnight.test.ts:1514` (2) |
+| `midnight.test.ts:1533` | rejects non-asset and non-unit amounts on direct withdraw | 4 | Ported: `TestParityMidnight/midnight.test.ts:1533` (1) |
+| `midnight.test.ts:1544` | checks explicit guards against the primary target for $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:1544` (6) |
+| `midnight.test.ts:1570` | rejects a lend whose pull exceeds the request's maximum assets | 4 | Ported: `TestParityMidnight/midnight.test.ts:1570` (1) |
+| `midnight.test.ts:1593` | rejects a units-target borrow that weakens a caller-specified minimum receipt | 4 | Ported: `TestParityMidnight/midnight.test.ts:1593` (2) |
+| `midnight.test.ts:1628` | requires the owner and receiver even for all withdrawals | 4 | Ported: `TestParityMidnight/midnight.test.ts:1628` (3) |
+| `midnight.test.ts:1657` | rejects zero encoded units for all-mode $intent.action | 4 | Ported: `TestParityMidnight/midnight.test.ts:1657` (4) |
+| `midnight.test.ts:1682` | rejects a zero all-mode leg in a core collateral withdrawal | 4 | Ported: `TestParityMidnight/midnight.test.ts:1682` (2) |
+| `midnight.test.ts:1723` | rejects a reordered collateral list when checking the market hash | 4 | Ported: `TestParityMidnight/midnight.test.ts:1723` (1) |
+| `midnight.test.ts:1749` | decodes all multicall legs and rejects a malformed leg | 4 | Ported: `TestParityMidnight/midnight.test.ts:1749` (2) |
+| `midnight.test.ts:1765` | rejects a core collateral withdrawal with invalid $change | 4 | Ported: `TestParityMidnight/midnight.test.ts:1765` (4) |
+| `midnight.test.ts:1937` | verifies native and auto-funded bundle supply with optional prerequisites | 4 | Ported: `TestParityMidnight/midnight.test.ts:1937` (2) |
+| `midnight.test.ts:1992` | still accepts direct core supplyCollateral when funding and expires_at are set | 4 | Ported: `TestParityMidnight/midnight.test.ts:1992` (4) |
+| `midnight.test.ts:2009` | rejects non-empty $label in midnightBundlesV2CancelAndMake | 4 | Ported: `TestParityMidnight/midnight.test.ts:2009` (17) |
+| `midnight.test.ts:2065` | rejects zero deadline, zero value, budget overrun, non-wNative collateral, and unauthorized funding | 4 | Ported: `TestParityMidnight/midnight.test.ts:2065` (11) |
+| `midnight.test.ts:2151` | rejects tampered prerequisites on native supply_collateral | 4 | Ported: `TestParityMidnight/midnight.test.ts:2151` (4) |
+| `midnight.test.ts:2214` | rejects native value when the intent has no funding | 4 | Ported: `TestParityMidnight/midnight.test.ts:2214` (1) |
+| `midnight.test.ts:2224` | rejects a MidnightBundlesV2 function outside the take rules | 4 | Ported: `TestParityMidnight/midnight.test.ts:2224` (1) |
 | `midnightMakers.test.ts:363` | default: accepts the Actions API %s fixture | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:363` (6) |
 | `midnightMakers.test.ts:377` | behavior: accepts an SDK-built $action $type publication | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:377` (8) |
 | `midnightMakers.test.ts:389` | behavior: accepts collateral supplied with native funding on make_borrow | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:389` (1) |
@@ -193,6 +195,7 @@ See [regeneration instructions](parity-generation.md) when updating the pin.
 | `midnightMakers.test.ts:871` | error: CalldataDecodeError on a payload that inflates past the size cap | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:871` (1) |
 | `midnightMakers.test.ts:895` | error: rejects a non-object offer entry | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:895` (1) |
 | `midnightMakers.test.ts:916` | error: rejects an unsorted collateral tuple on make_borrow | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:916` (2) |
+| `midnightMakers.test.ts:944` | behavior: every MidnightBundlesV2 chain can derive the BlueBuyCallback | 5 | Mapped: `TestMidnightBundleCallbackDeployments` |
 | `midnightMakers.test.ts:956` | behavior: accepts a rate entry without a tick | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:956` (1) |
 | `midnightMakers.test.ts:971` | error: rejects an unknown offers type | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:971` (1) |
 | `midnightMakers.test.ts:986` | error: rejects a proof sibling that does not match the activated root | 5 | Ported: `TestParityMidnightMakers/midnightMakers.test.ts:986` (1) |
@@ -231,10 +234,11 @@ See [regeneration instructions](parity-generation.md) when updating the pin.
 | `midnightOffersSdk.test.ts:147` | rejects the collateral take action without collateral supplies | 5 | Ported: `TestParityMidnightOffers/midnightOffersSdk.test.ts:147` (2) |
 | `midnightOffersSdk.test.ts:171` | verifies a paid $intent.action and rejects a changed fee or recipient | 5 | Ported: `TestParityMidnightOffers/midnightOffersSdk.test.ts:171` (6) |
 | `midnightOffersSdk.test.ts:317` | verifies SDK-built $intent.action and rejects modified parameters | 5 | Ported: `TestParityMidnightOffers/midnightOffersSdk.test.ts:317` (44) |
-| `midnightSdk.test.ts:180` | rejects a fill from a different market in an SDK-built Midnight borrow | 4 | Ported: `TestParityMidnight/midnightSdk.test.ts:180` (1) |
-| `midnightSdk.test.ts:235` | rejects reduceOnly=$reduceOnly for $action | 4 | Ported: `TestParityMidnight/midnightSdk.test.ts:235` (2) |
-| `midnightSdk.test.ts:269` | verifies SDK-built $intent.action and rejects modified parameters | 4 | Ported: `TestParityMidnight/midnightSdk.test.ts:269` (69) |
-| `midnightSdk.test.ts:333` | verifies SDK-built native midnight.supply_collateral and rejects modified parameters | 4 | Ported: `TestParityMidnight/midnightSdk.test.ts:333` (12) |
+| `midnightSdk.test.ts:181` | rejects a fill from a different market in an SDK-built Midnight borrow | 4 | Ported: `TestParityMidnight/midnightSdk.test.ts:181` (1) |
+| `midnightSdk.test.ts:236` | rejects reduceOnly=$reduceOnly for $action | 4 | Ported: `TestParityMidnight/midnightSdk.test.ts:236` (2) |
+| `midnightSdk.test.ts:270` | verifies an SDK-built Midnight withdrawal with a deadline inside the borrow cutoff | 4 | Ported: `TestParityMidnight/midnightSdk.test.ts:270` (1) |
+| `midnightSdk.test.ts:325` | verifies SDK-built $intent.action and rejects modified parameters | 4 | Ported: `TestParityMidnight/midnightSdk.test.ts:325` (69) |
+| `midnightSdk.test.ts:389` | verifies SDK-built native midnight.supply_collateral and rejects modified parameters | 4 | Ported: `TestParityMidnight/midnightSdk.test.ts:389` (12) |
 | `vaultSdk.test.ts:78` | binds %s approvals to the requested asset | 2 | Ported: `TestParityVault/vaultSdk.test.ts:78` (12) |
 | `vaultSdk.test.ts:179` | verifies a vault deposit with an SDK-encoded ERC-2612 permit | 2 | Ported: `TestParityVault/vaultSdk.test.ts:179` (1) |
 | `vaultSdk.test.ts:199` | checks that a %s vault redemption's permit or approval covers the encoded shares | 2 | Ported: `TestParityVault/vaultSdk.test.ts:199` (12) |

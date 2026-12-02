@@ -95,7 +95,8 @@ The verifier binds the expected market, amount and authorized legs to the
 bundle. It checks the encoded LTV guard, authorization and approval shape,
 fee caps, and reallocation structure. It does not check actual positions,
 liquidity, authorization state, or state-derived share and all-mode amounts.
-Blue reallocation legs with nonzero penalties are rejected.
+Market-funded reallocations may repeat the same route. Idle-funded reallocations
+must use distinct vault/adapter pairs. Every leg must have zero penalty.
 
 ### Supported Midnight market actions
 
@@ -122,6 +123,10 @@ can precede the supply.
 The verifier binds encoded market parameters and collateral indices to the
 intent, and checks owners, receivers, fees, offer fill shape, and native funding
 limits. Explicit amount guards are checked; rate guards are unsupported.
+For `midnight.borrow`, `midnight.take_borrow`, and
+`midnight.supply_collateral_take_borrow`, the encoded deadline must be at or
+before market maturity minus two hours. This is an offline check; it does not
+establish that the deadline is still in the future.
 Slippage against a quote, live liquidity, and actual execution amounts need
 external checks or simulation.
 
@@ -189,7 +194,7 @@ external checks or simulation.
   taken.
 
 The default registry and ABIs are embedded from the pinned
-`@morpho-org/calldata-verifier@0.3.0` reference. For additional trusted deployments,
+`@morpho-org/calldata-verifier@0.4.0` reference. For additional trusted deployments,
 construct a `Registry` with `NewRegistry` and supply it in `VerifyOptions`.
 Registry construction copies the input, does not affect other verifications,
 and rejects any conflicting default address. Never populate the registry from
@@ -282,7 +287,7 @@ the static verifier still rejects calls that do not match the original intent.
 An authentication error is a `CalldataProofError`; do not fall back to the
 proof-free path if your application requires proof.
 
-### Known differences from TypeScript 0.3.0
+### Known differences from TypeScript 0.4.0
 
 - Go takes typed intents and calls, not arbitrary JavaScript objects. If you
   decode JSON into those types, the Go decoder can reject inputs that
