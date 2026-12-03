@@ -10,6 +10,22 @@ import (
 	"testing"
 )
 
+func TestMidnightBundleCallbackDeployments(t *testing.T) {
+	bundles := 0
+	for chainID, d := range defaultSnapshot.Deployments {
+		if d.MidnightBundlesV2 == "" {
+			continue
+		}
+		bundles++
+		if d.Blue == "" || d.Midnight == "" || d.MidnightBlueBuyCallbackFactory == "" {
+			t.Errorf("chain %d lacks a Blue, Midnight, or callback factory deployment", chainID)
+		}
+	}
+	if bundles == 0 {
+		t.Fatal("no MidnightBundlesV2 deployments")
+	}
+}
+
 func TestDocumentedChainSupport(t *testing.T) {
 	deployments := defaultSnapshot.Deployments
 	type roles [9]bool

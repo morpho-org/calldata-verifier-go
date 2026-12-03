@@ -1,8 +1,9 @@
 # Regenerate TypeScript parity fixtures
 
-Use a clean source checkout of `@morpho-org/calldata-verifier` at the revision
-in `generate-snapshot.ts`, with its lockfile dependencies installed. From this
-repository's root, run:
+Use a clean checkout of [the public SDK source](https://github.com/morpho-org/sdks)
+at the revision in `generate-snapshot.ts`, with its lockfile dependencies installed.
+The pin is the `gitCommit` in the [published 0.4.0 npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/@morpho-org%2fcalldata-verifier@0.4.0).
+From this repository's root, run:
 
 ```sh
 bun generate-snapshot.ts /path/to/pinned-sdk-checkout

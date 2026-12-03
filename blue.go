@@ -276,24 +276,27 @@ type blueReallocation struct {
 func checkBlueReallocations(raw any, params blueMarketParams, call CalldataCall) error {
 	expected := blueMarketID(params)
 	entries := reflect.ValueOf(raw)
-	used := make(map[string]bool, entries.Len())
+	type destination struct{ vault, adapter common.Address }
+	idleDestinations := make(map[destination]bool)
 	var zero common.Address
 	for i := 0; i < entries.Len(); i++ {
 		entry := converted[blueReallocation](entries.Index(i).Interface())
 		if entry.Penalty != 0 {
 			return &CalldataFeeError{detail("reallocations.penalty", &call, nil)}
 		}
-		source := blueMarketID(entry.SourceMarketParams)
-		key := entry.Vault.Hex() + ":" + entry.Adapter.Hex()
-		if !entry.FromIdle {
-			key += ":" + entry.SourceAdapter.Hex() + ":" + source
-		}
-		if entry.Assets.Sign() == 0 || used[key] || entry.Vault == zero || entry.Adapter == zero ||
-			blueMarketID(entry.MarketParams) != expected || entry.SourceMarketParams.LoanToken != params.LoanToken ||
-			(entry.FromIdle && entry.SourceAdapter != zero) || (!entry.FromIdle && (entry.SourceAdapter == zero || source == expected)) {
+		if entry.Assets.Sign() == 0 || entry.Vault == zero || entry.Adapter == zero ||
+			blueMarketID(entry.MarketParams) != expected || entry.SourceMarketParams.LoanToken != params.LoanToken {
 			return callError("reallocations", &call)
 		}
-		used[key] = true
+		if entry.FromIdle {
+			key := destination{entry.Vault, entry.Adapter}
+			if entry.SourceAdapter != zero || idleDestinations[key] {
+				return callError("reallocations", &call)
+			}
+			idleDestinations[key] = true
+		} else if entry.SourceAdapter == zero || blueMarketID(entry.SourceMarketParams) == expected {
+			return callError("reallocations", &call)
+		}
 	}
 	return nil
 }

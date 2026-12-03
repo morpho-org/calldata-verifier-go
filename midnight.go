@@ -602,6 +602,8 @@ func (c midnightContext) buy(args []any, unit string) ([]midnightPull, error) {
 	return []midnightPull{{token: market.LoanToken, assets: maxAssets}}, nil
 }
 
+const midnightMinBorrowTimeToMaturity = 2 * 60 * 60
+
 func (c midnightContext) sell(args []any, unit string) ([]midnightPull, error) {
 	borrow := c.intent.Action == "midnight.borrow" || c.intent.Action == "midnight.take_borrow" || c.intent.Action == "midnight.supply_collateral_take_borrow"
 	withdraw := c.intent.Action == "midnight.withdraw"
@@ -616,6 +618,12 @@ func (c midnightContext) sell(args []any, unit string) ([]midnightPull, error) {
 	fills := reflect.ValueOf(args[6])
 	if args[3].(bool) != withdraw || fills.Len() == 0 || c.intent.Amount.Unit == "all" {
 		return nil, callError("offers", &c.call)
+	}
+	if borrow {
+		cutoff := new(big.Int).Sub(market.Maturity, big.NewInt(midnightMinBorrowTimeToMaturity))
+		if args[9].(*big.Int).Cmp(cutoff) > 0 {
+			return nil, amountError("deadline", c.call)
+		}
 	}
 	if err := c.targetAmount(unit, target, false); err != nil {
 		return nil, err

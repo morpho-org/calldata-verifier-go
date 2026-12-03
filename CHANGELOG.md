@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.0 (planned)
+
+- Matches [`@morpho-org/calldata-verifier@0.4.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.4.0).
+- Rejects Midnight borrow and borrow-take deadlines later than two hours
+  before maturity. A deadline exactly at the cutoff is accepted.
+- Accepts repeated market-funded Blue reallocation routes while continuing
+  to reject repeated idle-funded destinations.
+
 ## v0.3.0 (planned)
 
 - Matches

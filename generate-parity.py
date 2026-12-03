@@ -41,7 +41,8 @@ mapped = {
     ("verifyCalldata", 40): "TestVaultVectors",
     ("verifyCalldata", 86): "TestCalldataCallJSON",
     ("blue", 32): "TestBlueVectors",
-    ("midnight", 53): "TestMidnightMarketVectors",
+    ("midnight", 54): "TestMidnightMarketVectors",
+    ("midnightMakers", 944): "TestMidnightBundleCallbackDeployments",
 }
 json_type_errors = {
     ("verifyCalldata", 96, "calls"): "",

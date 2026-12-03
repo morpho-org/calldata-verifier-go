@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const revision = "b111ae0c6599dbcc67f3e36ffe10614cab2ca97e";
+const revision = "139ecfe925f61b48b3f06c0eb9add6e5bc6717c4";
 const checkout = process.argv[2];
 if (!checkout) throw new Error("Usage: bun generate-snapshot.ts <pinned SDK checkout>");
 const root = resolve(checkout);
