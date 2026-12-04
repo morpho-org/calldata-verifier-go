@@ -1,4 +1,4 @@
-* @morpho-org/sdk-engineers
+* @morpho-org/sdk-engineers @milanmorpho
 /.github/ @morpho-org/sdk-admins
 /go.mod @morpho-org/sdk-admins
 /go.sum @morpho-org/sdk-admins
