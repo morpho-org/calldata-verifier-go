@@ -1,6 +1,7 @@
 package calldataverifier
 
 import (
+	"encoding/json"
 	"math/big"
 	"slices"
 	"strings"
@@ -184,6 +185,80 @@ func TestBlueReallocations(t *testing.T) {
 	}
 	idle.Penalty = 1
 	requireError[*CalldataFeeError](t, verify(idle), "reallocations.penalty", &call.ID)
+}
+
+func TestBlueReallocationPenaltyCap(t *testing.T) {
+	vectors := loadVectors[BlueCalldataIntent](t, "blue-vectors.json")
+	for _, route := range []struct {
+		name                  string
+		marketArg, entriesArg int
+	}{
+		{"borrow_exactAssets", 0, 6},
+		{"borrow_supplyCollateralAndBorrow", 0, 6},
+		{"withdraw_assets", 0, 4},
+		{"refinance_noFee", 1, 4},
+	} {
+		t.Run(route.name, func(t *testing.T) {
+			vector := vectors[route.name]
+			last := len(vector.Calls) - 1
+			call := vector.Calls[last]
+			for _, tc := range []struct {
+				name, capJSON, field string
+				penalty              uint64
+			}{
+				{name: "omitted and no penalty"},
+				{"omitted", "", "reallocations.penalty", 1},
+				{"explicit zero", "0", "reallocations.penalty", 1},
+				{"exact cap", "200", "", 20_000_000_000_000_000},
+				{"decimal integer", "200.0", "", 20_000_000_000_000_000},
+				{"exponent integer", "2e2", "", 20_000_000_000_000_000},
+				{"lower cap", "199", "reallocations.penalty", 20_000_000_000_000_000},
+				{"one above cap", "200", "reallocations.penalty", 20_000_000_000_000_001},
+				{"above supported range", "201", "max_reallocation_penalty_bps", 0},
+				{"negative", "-1", "max_reallocation_penalty_bps", 0},
+				{"fractional", "0.5", "max_reallocation_penalty_bps", 0},
+				{"string", `"200"`, "max_reallocation_penalty_bps", 0},
+				{"null", "null", "max_reallocation_penalty_bps", 0},
+				{"boolean", "true", "max_reallocation_penalty_bps", 0},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					wire, err := json.Marshal(vector.Intent)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if tc.capJSON != "" {
+						wire = append(wire[:len(wire)-1], (`,"max_reallocation_penalty_bps":` + tc.capJSON + `}`)...)
+					}
+					var intent BlueCalldataIntent
+					if err := json.Unmarshal(wire, &intent); err != nil {
+						t.Fatal(err)
+					}
+					calls := slices.Clone(vector.Calls)
+					if tc.penalty != 0 {
+						calls[last] = changeArgs(t, "blueBundle", call, func(args []any) {
+							params := converted[blueMarketParams](args[route.marketArg])
+							args[route.entriesArg] = []blueReallocation{{
+								Vault: common.HexToAddress(otherAccount), Adapter: common.HexToAddress(intent.Account),
+								MarketParams: params, SourceMarketParams: params, FromIdle: true,
+								Assets: new(big.Int).Lsh(big.NewInt(1), 96), Penalty: tc.penalty,
+							}}
+						})
+					}
+					_, err = VerifyCalldata(intent, calls)
+					if tc.field != "" {
+						requireError[*CalldataFeeError](t, err, tc.field, &call.ID)
+					} else if err != nil {
+						t.Fatal(err)
+					}
+				})
+			}
+			outOfRange := 201
+			intent := vector.Intent
+			intent.MaxReallocationPenaltyBPS = &outOfRange
+			_, err := VerifyCalldata(intent, vector.Calls)
+			requireError[*CalldataFeeError](t, err, "max_reallocation_penalty_bps", &call.ID)
+		})
+	}
 }
 
 // blue.test.ts: verifies each prepared case and rejects another market.

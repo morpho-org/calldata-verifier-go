@@ -1,6 +1,8 @@
 package calldataverifier
 
 import (
+	"encoding/json"
+	"math"
 	"math/big"
 	"reflect"
 	"strconv"
@@ -23,19 +25,38 @@ type BlueCalldataIntent struct {
 	ReferralFee       *ReferralFee `json:"referral_fee,omitempty"`
 	ExpiresAt         *uint64      `json:"expires_at,omitempty"`
 	SignatureMode     string       `json:"signature_mode,omitempty"`
+
+	// MaxReallocationPenaltyBPS caps each allocator leg for borrow, withdraw,
+	// and refinance at 0–200 basis points. Nil means zero.
+	MaxReallocationPenaltyBPS *int `json:"max_reallocation_penalty_bps,omitempty"`
 }
 
 func (i BlueCalldataIntent) calldataIntent() CommonIntent { return i.CommonIntent }
 
-// UnmarshalJSON reads exact field names and distinguishes null collateral from absence.
+// UnmarshalJSON reads exact field names and preserves invalid optional values for verification.
 func (i *BlueCalldataIntent) UnmarshalJSON(data []byte) error {
-	type fields BlueCalldataIntent
-	raw, err := decodeIntent(data, (*fields)(i), &i.CommonIntent)
+	type Fields BlueCalldataIntent
+	decoded := struct {
+		Fields
+		Penalty json.RawMessage `json:"max_reallocation_penalty_bps"`
+	}{Fields: Fields(*i)}
+	raw, err := decodeIntent(data, &decoded, &decoded.CommonIntent)
 	if err != nil {
 		return err
 	}
+	*i = BlueCalldataIntent(decoded.Fields)
 	if string(raw["collateral_amount"]) == "null" {
 		i.CollateralAmount = &Amount{}
+	}
+	i.MaxReallocationPenaltyBPS = nil
+	if decoded.Penalty != nil {
+		var number *float64
+		bps := -1
+		if json.Unmarshal(decoded.Penalty, &number) == nil && number != nil &&
+			*number >= 0 && *number <= 200 && math.Trunc(*number) == *number {
+			bps = int(*number)
+		}
+		i.MaxReallocationPenaltyBPS = &bps
 	}
 	return nil
 }
@@ -273,7 +294,14 @@ type blueReallocation struct {
 	Penalty            uint64
 }
 
-func checkBlueReallocations(raw any, params blueMarketParams, call CalldataCall) error {
+func checkBlueReallocations(raw any, params blueMarketParams, capBPS *int, call CalldataCall) error {
+	var maxPenaltyWad uint64
+	if capBPS != nil {
+		if *capBPS < 0 || *capBPS > 200 {
+			return &CalldataFeeError{detail("max_reallocation_penalty_bps", &call, nil)}
+		}
+		maxPenaltyWad = uint64(*capBPS) * 100_000_000_000_000
+	}
 	expected := blueMarketID(params)
 	entries := reflect.ValueOf(raw)
 	type destination struct{ vault, adapter common.Address }
@@ -281,7 +309,7 @@ func checkBlueReallocations(raw any, params blueMarketParams, call CalldataCall)
 	var zero common.Address
 	for i := 0; i < entries.Len(); i++ {
 		entry := converted[blueReallocation](entries.Index(i).Interface())
-		if entry.Penalty != 0 {
+		if entry.Penalty > maxPenaltyWad {
 			return &CalldataFeeError{detail("reallocations.penalty", &call, nil)}
 		}
 		if entry.Assets.Sign() == 0 || entry.Vault == zero || entry.Adapter == zero ||
@@ -327,7 +355,7 @@ func blueBundleRequirements(intent BlueCalldataIntent, decoded DecodedCalldataCa
 		if err := checkBluePosition(intent.Amount, args[1].(*big.Int), args[2].(*big.Int), call); err != nil {
 			return req, err
 		}
-		if err := checkBlueReallocations(args[4], params, call); err != nil {
+		if err := checkBlueReallocations(args[4], params, intent.MaxReallocationPenaltyBPS, call); err != nil {
 			return req, err
 		}
 		if err := checkBlueFee(intent, args[5].(*big.Int), args[6].(common.Address), call); err != nil {
@@ -338,7 +366,7 @@ func blueBundleRequirements(intent BlueCalldataIntent, decoded DecodedCalldataCa
 		if strconv.FormatUint(intent.ChainID, 10)+":"+blueMarketID(destination) != strings.ToLower(intent.DestinationMarket) {
 			return req, &CalldataTargetError{detail("destination_market", &call, nil)}
 		}
-		if err := checkBlueReallocations(args[4], destination, call); err != nil {
+		if err := checkBlueReallocations(args[4], destination, intent.MaxReallocationPenaltyBPS, call); err != nil {
 			return req, err
 		}
 		if err := checkBlueLTV(args[2].(*big.Int), destination.Lltv, call); err != nil {
@@ -386,7 +414,7 @@ func blueSupplyBorrow(intent BlueCalldataIntent, params blueMarketParams, decode
 		if intent.CollateralAmount == nil && permit.Kind != 0 {
 			return req, callError("permit", &call)
 		}
-		if err := checkBlueReallocations(args[6], params, call); err != nil {
+		if err := checkBlueReallocations(args[6], params, intent.MaxReallocationPenaltyBPS, call); err != nil {
 			return req, err
 		}
 		signed, err := blueAuthorization(args[5], call)
