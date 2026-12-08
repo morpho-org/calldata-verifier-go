@@ -111,6 +111,23 @@ func TestIntentJSONPreservesPrefilledFields(t *testing.T) {
 	}
 }
 
+func TestIntentJSONPreservesPrefilledReallocationPenaltyCap(t *testing.T) {
+	bps := 150
+	blue := BlueCalldataIntent{MaxReallocationPenaltyBPS: &bps}
+	if err := json.Unmarshal([]byte(`{"max_fee_bps":0,"market":"m"}`), &blue); err != nil {
+		t.Fatal(err)
+	}
+	if blue.MaxReallocationPenaltyBPS == nil || *blue.MaxReallocationPenaltyBPS != 150 {
+		t.Fatalf("lost prefilled reallocation penalty cap: %v", blue.MaxReallocationPenaltyBPS)
+	}
+	if err := json.Unmarshal([]byte(`{"max_fee_bps":0,"max_reallocation_penalty_bps":200}`), &blue); err != nil {
+		t.Fatal(err)
+	}
+	if blue.MaxReallocationPenaltyBPS == nil || *blue.MaxReallocationPenaltyBPS != 200 {
+		t.Fatalf("expected wire cap to override the prefilled value, got %v", blue.MaxReallocationPenaltyBPS)
+	}
+}
+
 func TestIntentJSONPreservesPrefilledFeeCap(t *testing.T) {
 	for _, intent := range []CalldataIntent{
 		&VaultCalldataIntent{CommonIntent: CommonIntent{MaxFeeBPS: 25}},

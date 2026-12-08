@@ -48,7 +48,6 @@ func (i *BlueCalldataIntent) UnmarshalJSON(data []byte) error {
 	if string(raw["collateral_amount"]) == "null" {
 		i.CollateralAmount = &Amount{}
 	}
-	i.MaxReallocationPenaltyBPS = nil
 	if decoded.Penalty != nil {
 		var number *float64
 		bps := -1
