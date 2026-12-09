@@ -96,7 +96,12 @@ bundle. It checks the encoded LTV guard, authorization and approval shape,
 fee caps, and reallocation structure. It does not check actual positions,
 liquidity, authorization state, or state-derived share and all-mode amounts.
 Market-funded reallocations may repeat the same route. Idle-funded reallocations
-must use distinct vault/adapter pairs. Every leg must have zero penalty.
+must use distinct vault/adapter pairs. For `blue.borrow` (with or without
+collateral), `blue.withdraw`, and `blue.refinance`, set
+`MaxReallocationPenaltyBPS` (JSON `max_reallocation_penalty_bps`) from the
+original intent to an integer from 0 to 200. Omission requires zero penalty.
+Each leg's encoded rate must be at most the cap times 10^14. This does not cap
+the total loan-token charge or validate the aggregate amount reallocated.
 
 ### Supported Midnight market actions
 

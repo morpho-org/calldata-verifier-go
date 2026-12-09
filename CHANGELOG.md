@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Adds an optional `max_reallocation_penalty_bps` cap of 0–200 basis points
+  per Blue allocator leg for borrow (including with collateral), withdraw, and
+  refinance. Omitting the cap still requires zero penalty.
+
 ## v0.4.0 (planned)
 
 - Matches [`@morpho-org/calldata-verifier@0.4.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.4.0).
