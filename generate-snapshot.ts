@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const revision = "139ecfe925f61b48b3f06c0eb9add6e5bc6717c4";
+const revision = "444a6909487efde030fadf072363e232ec2c6c05";
 const checkout = process.argv[2];
 if (!checkout) throw new Error("Usage: bun generate-snapshot.ts <pinned SDK checkout>");
 const root = resolve(checkout);
@@ -17,13 +17,14 @@ execFileSync(
   { stdio: "inherit" },
 );
 const source = (path: string) => import(pathToFileURL(join(root, path)).href);
-const [registry, common, bundles, blue, midnight, { erc20Abi }] = await Promise.all([
+const [registry, common, bundles, blue, midnight, { erc20Abi }, { midnightAdapterBundlesV1Abi }] = await Promise.all([
   source("packages/morpho-ts/src/addresses.ts"),
   source("packages/morpho-ts/src/abis.ts"),
   source("packages/morpho-sdk/src/abis.ts"),
   source("packages/blue-sdk-viem/src/abis.ts"),
   source("packages/midnight-sdk/src/abis.ts"),
   source("node_modules/viem/_esm/index.js"),
+  source("packages/morpho-sdk/src/unaudited/abis.ts"),
 ]);
 const deployments = Object.fromEntries(
   Object.entries(registry.addressesRegistry).map(([chain, raw]) => {
@@ -35,8 +36,10 @@ const deployments = Object.fromEntries(
       vaultBundlesV1: address.bundles?.vaultBundlesV1,
       vaultExitBundlesV1: address.bundles?.vaultExitBundlesV1,
       blueBundlesV1: address.bundles?.blueBundlesV1,
+      zeroExLeverageBundlesV1: address.bundles?.zeroExLeverageBundlesV1,
       midnight: address.midnight,
       midnightBundlesV2: address.midnightBundlesV2,
+      midnightAdapterBundlesV1: address.bundles?.midnightAdapterBundlesV1,
       priceRatifierV1: address.priceRatifierV1,
       rateRatifierV1: address.rateRatifierV1,
       midnightBlueBuyCallbackFactory: address.midnightBlueBuyCallbackFactory,
@@ -52,6 +55,12 @@ const abis = {
   blueBundle: bundles.blueBundlesV1Abi,
   midnight: midnight.midnightAbi,
   midnightBundle: midnight.midnightBundlesV2Abi,
+  midnightAdapterBundle: midnightAdapterBundlesV1Abi,
+  zeroExLeverageBundle: bundles.zeroExLeverageBundlesV1Abi,
+  zeroExAllowanceHolder: bundles.zeroExAllowanceHolderAbi,
+  zeroExSettler: bundles.zeroExSettlerAbi,
+  zeroExSettlerBasic: bundles.zeroExSettlerBasicAbi,
+  zeroExSettlerSelect: bundles.zeroExSettlerSelectAbi,
 };
 const snapshot = {
   source: "@morpho-org/calldata-verifier",

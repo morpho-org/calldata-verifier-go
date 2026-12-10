@@ -14,16 +14,19 @@ import (
 // Deployment contains trusted contracts indexed by their protocol role.
 // A new chain requires Blue and AdaptiveCurveIRM. Empty fields leave defaults unchanged.
 type Deployment struct {
-	Blue               string `json:"blue"`
-	AdaptiveCurveIRM   string `json:"adaptiveCurveIrm"`
-	WNative            string `json:"wNative"`
-	VaultBundlesV1     string `json:"vaultBundlesV1"`
-	VaultExitBundlesV1 string `json:"vaultExitBundlesV1"`
-	BlueBundlesV1      string `json:"blueBundlesV1"`
-	Midnight           string `json:"midnight"`
-	MidnightBundlesV2  string `json:"midnightBundlesV2"`
-	PriceRatifierV1    string `json:"priceRatifierV1"`
-	RateRatifierV1     string `json:"rateRatifierV1"`
+	Blue                    string `json:"blue"`
+	AdaptiveCurveIRM        string `json:"adaptiveCurveIrm"`
+	WNative                 string `json:"wNative"`
+	VaultBundlesV1          string `json:"vaultBundlesV1"`
+	VaultExitBundlesV1      string `json:"vaultExitBundlesV1"`
+	BlueBundlesV1           string `json:"blueBundlesV1"`
+	Midnight                string `json:"midnight"`
+	MidnightBundlesV2       string `json:"midnightBundlesV2"`
+	ZeroExLeverageBundlesV1 string `json:"zeroExLeverageBundlesV1"`
+	// MidnightAdapterBundlesV1 is the trusted, unaudited Vault V2 order bundle.
+	MidnightAdapterBundlesV1 string `json:"midnightAdapterBundlesV1"`
+	PriceRatifierV1          string `json:"priceRatifierV1"`
+	RateRatifierV1           string `json:"rateRatifierV1"`
 	// MidnightBlueBuyCallbackFactory derives the BlueBuyCallback that funds variable-rate make_lend offers.
 	MidnightBlueBuyCallbackFactory string `json:"midnightBlueBuyCallbackFactory"`
 }
@@ -57,8 +60,10 @@ func NewRegistry(additions map[uint64]Deployment) (*Registry, error) {
 			{"vaultBundlesV1", &base.VaultBundlesV1, update.VaultBundlesV1},
 			{"vaultExitBundlesV1", &base.VaultExitBundlesV1, update.VaultExitBundlesV1},
 			{"blueBundlesV1", &base.BlueBundlesV1, update.BlueBundlesV1},
+			{"zeroExLeverageBundlesV1", &base.ZeroExLeverageBundlesV1, update.ZeroExLeverageBundlesV1},
 			{"midnight", &base.Midnight, update.Midnight},
 			{"midnightBundlesV2", &base.MidnightBundlesV2, update.MidnightBundlesV2},
+			{"midnightAdapterBundlesV1", &base.MidnightAdapterBundlesV1, update.MidnightAdapterBundlesV1},
 			{"priceRatifierV1", &base.PriceRatifierV1, update.PriceRatifierV1},
 			{"rateRatifierV1", &base.RateRatifierV1, update.RateRatifierV1},
 			{"midnightBlueBuyCallbackFactory", &base.MidnightBlueBuyCallbackFactory, update.MidnightBlueBuyCallbackFactory},

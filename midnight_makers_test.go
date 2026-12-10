@@ -16,6 +16,21 @@ func TestParityMidnightMakers(t *testing.T) {
 	runParity(t, "makers", midnightOfferParityIntent, nil)
 }
 
+func TestMidnightBlueFundedMakeLendCallbackSalt(t *testing.T) {
+	t.Run("non-group salt with matching offers", func(t *testing.T) {
+		intent, calls := makerCase(t, "midnightMakers.test.ts:412/1")
+		if _, err := VerifyCalldata(intent, calls); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("changed salt without matching offers", func(t *testing.T) {
+		intent, calls := makerCase(t, "midnightMakers.test.ts:372/3")
+		id := calls[len(calls)-1].ID
+		_, err := VerifyCalldata(intent, calls)
+		requireError[*CalldataCallError](t, err, "offers", &id)
+	})
+}
+
 func makerCase(t *testing.T, name string) (MidnightOfferManagementIntent, []CalldataCall) {
 	t.Helper()
 	data, err := os.ReadFile("testdata/ts-parity-makers.json")
@@ -53,7 +68,7 @@ func makerCase(t *testing.T, name string) (MidnightOfferManagementIntent, []Call
 // Readable counterparts of the midnightMakers.test.ts cases on the attestor's
 // golden multi-market price lend.
 func TestMidnightMakeLend(t *testing.T) {
-	intent, calls := makerCase(t, "midnightMakers.test.ts:363/3")
+	intent, calls := makerCase(t, "midnightMakers.test.ts:337/3")
 	if intent.Action != "midnight.make_lend" || len(calls) != 3 {
 		t.Fatalf("unexpected golden vector %s with %d calls", intent.Action, len(calls))
 	}
@@ -200,7 +215,7 @@ func TestBlueBuyCallbackAddress(t *testing.T) {
 
 // Go-side guards around the variable-rate funded make_lend that the backend builds.
 func TestMidnightBlueFundedMakeLend(t *testing.T) {
-	intent, calls := makerCase(t, "midnightMakers.test.ts:363/5")
+	intent, calls := makerCase(t, "midnightMakers.test.ts:337/5")
 	if intent.FundingSource == nil || intent.FundingSource.Type != "variable_rate_market" {
 		t.Fatalf("unexpected backend vector %+v", intent.FundingSource)
 	}
@@ -242,7 +257,7 @@ func TestMidnightBlueFundedMakeLend(t *testing.T) {
 		})
 	}
 	t.Run("native value above the parked amount", func(t *testing.T) {
-		native, nativeCalls := makerCase(t, "midnightMakers.test.ts:1158/1")
+		native, nativeCalls := makerCase(t, "midnightMakers.test.ts:1075/1")
 		if _, err := VerifyCalldata(native, nativeCalls); err != nil {
 			t.Fatal(err)
 		}
@@ -266,7 +281,7 @@ func TestMidnightBlueFundedMakeLend(t *testing.T) {
 
 // An empty CollateralSupplies list is sent as an absent one, because the JSON field is omitempty.
 func TestMidnightMakeBorrowEmptyCollateral(t *testing.T) {
-	intent, calls := makerCase(t, "midnightMakers.test.ts:363/1")
+	intent, calls := makerCase(t, "midnightMakers.test.ts:337/1")
 	if intent.Action != "midnight.make_borrow" || intent.CollateralSupplies != nil {
 		t.Fatalf("unexpected no-collateral borrow vector %s", intent.Action)
 	}
@@ -274,7 +289,7 @@ func TestMidnightMakeBorrowEmptyCollateral(t *testing.T) {
 	if _, err := VerifyCalldata(intent, calls); err != nil {
 		t.Fatal(err)
 	}
-	collateral, collateralCalls := makerCase(t, "midnightMakers.test.ts:389/1")
+	collateral, collateralCalls := makerCase(t, "midnightMakers.test.ts:356/1")
 	collateral.CollateralSupplies = []MidnightCollateralTransfer{}
 	id := collateralCalls[len(collateralCalls)-1].ID
 	_, err := VerifyCalldata(collateral, collateralCalls)

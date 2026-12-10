@@ -186,13 +186,19 @@ func VerifyCalldata(intent CalldataIntent, calls []CalldataCall, options ...Veri
 		return nil, &CalldataRecipientError{detail("account", first, nil)}
 	}
 	var vault *VaultCalldataIntent
+	var adapter *MidnightAdapterIntent
 	switch i := intent.(type) {
 	case VaultCalldataIntent:
 		vault = &i
 	case *VaultCalldataIntent:
 		vault = i
+	case MidnightAdapterIntent:
+		adapter = &i
+	case *MidnightAdapterIntent:
+		adapter = i
 	}
-	if commonIntent.invalidVault || (vault != nil && !nonzeroAddress(vault.Vault)) {
+	if commonIntent.invalidVault || (vault != nil && !nonzeroAddress(vault.Vault)) ||
+		(adapter != nil && adapter.Vault != "" && !nonzeroAddress(adapter.Vault)) {
 		return nil, &CalldataTargetError{detail("vault", first, nil)}
 	}
 	if commonIntent.MaxFeeBPS < 0 || commonIntent.MaxFeeBPS > 10_000 {
@@ -206,11 +212,18 @@ func VerifyCalldata(intent CalldataIntent, calls []CalldataCall, options ...Veri
 	if vault != nil {
 		return verifyVault(*vault, calls, chain)
 	}
+	if adapter != nil {
+		return verifyMidnightAdapter(*adapter, calls, chain)
+	}
 	switch i := intent.(type) {
 	case BlueCalldataIntent:
 		return verifyBlue(i, calls, chain)
 	case *BlueCalldataIntent:
 		return verifyBlue(*i, calls, chain)
+	case BlueLeverageCalldataIntent:
+		return verifyBlueLeverage(i, calls, chain)
+	case *BlueLeverageCalldataIntent:
+		return verifyBlueLeverage(*i, calls, chain)
 	case MidnightMarketIntent:
 		return verifyMidnight(i, calls, chain)
 	case *MidnightMarketIntent:

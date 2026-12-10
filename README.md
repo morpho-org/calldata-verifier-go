@@ -7,6 +7,11 @@ read chain state.
 
 Requires Go 1.25.1 or newer.
 
+| Go version | Matching TypeScript verifier |
+| --- | --- |
+| Unreleased | [`@morpho-org/calldata-verifier@0.8.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.8.0) |
+| `v0.2.0` | `@morpho-org/calldata-verifier@0.2.0` |
+
 ```sh
 go get github.com/morpho-org/calldata-verifier-go
 ```
@@ -45,12 +50,12 @@ coverage, not whether the API can prepare a particular action or whether it
 will succeed on-chain.
 
 <!-- chain-support:start -->
-| Chain IDs | Vault deposits and withdrawals | Vault native deposits | Vault bundled exits | Blue bundle actions | Midnight bundles | Midnight native collateral supply | Midnight maker offers | Midnight core calls and cancellation | Midnight funding withdrawal |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1, 10, 130, 137, 143, 480, 4663, 8453, 42161, 747474 | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| 14, 25, 50, 56, 146, 239, 252, 714, 1135, 1329, 1672, 1868, 2741, 2818, 4326, 8217, 16661, 34443, 42220, 42793, 43111, 57073, 59144, 98866, 200901, 534352, 685689, 21000000, 123420001114 | — | — | — | — | — | — | — | — | Yes |
-| 196, 999 | Yes | Yes | Yes | Yes | — | — | — | — | Yes |
-| 988, 4217, 5042, 29032 | Yes | — | Yes | Yes | Yes | — | Yes | Yes | Yes |
+| Chain IDs | Vault deposits and withdrawals | Vault native deposits | Vault bundled exits | Blue bundle actions | Midnight bundles | Midnight native collateral supply | Midnight maker offers | Midnight core calls and cancellation | Midnight funding withdrawal | Blue leverage | Vault V2 Midnight adapter |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1, 10, 130, 137, 143, 480, 4663, 8453, 42161, 747474 | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | — | — |
+| 14, 25, 50, 56, 146, 239, 252, 714, 1135, 1329, 1672, 1868, 2741, 2818, 4326, 8217, 16661, 34443, 42220, 42793, 43111, 57073, 59144, 98866, 200901, 534352, 685689, 21000000, 123420001114 | — | — | — | — | — | — | — | — | Yes | — | — |
+| 196, 999 | Yes | Yes | Yes | Yes | — | — | — | — | Yes | — | — |
+| 988, 4217, 5042, 29032 | Yes | — | Yes | Yes | Yes | — | Yes | Yes | Yes | — | — |
 <!-- chain-support:end -->
 
 Vault deposits with nonzero native value require a wrapped native token
@@ -61,7 +66,9 @@ does not require a bundle deployment. Midnight funding withdrawals go directly
 to Blue and do not require a Midnight deployment. Maker offers also require
 the chain's `PriceRatifierV1` and `RateRatifierV1`, and variable-rate funded
 `midnight.make_lend` the chain's `MidnightBlueBuyCallbackFactory`, `Midnight`
-and `Blue`. A dash means that the required role is not in the default registry.
+and `Blue`. A dash means a required role is absent from the default registry.
+Blue leverage and Vault V2 Midnight adapter actions require independently
+trusted custom bundle deployments at this pin.
 
 ### Supported Vault actions
 
@@ -71,6 +78,13 @@ and `Blue`. A dash means that the required role is not in the default registry.
 | `vault_v1.withdraw`, `vault_v2.withdraw` | `assets`, `shares`, `all` | Vault, amount mode, share approval or permit, and fee. In `all` mode a nonzero fee must go to the intended account. |
 | `vault_v2.force_withdraw` | `assets`, `all` | Exact-asset exits check the vault, amount, share-price floor shape, fee, and share approval or permit. An `all` exit checks each deallocation and the final redemption in order. |
 | `vault_v2.redeem_in_kind` | `assets` | Vault, amount, share approval or permit, and one intended Blue market (`chain_id:market_hash`) with the trusted loan asset. |
+| `vault_v2.midnight_adapter_buy` | `assets`, `units` | Vault, adapter, market, asset, fills, execution guard, funding source, deadline, and optional continuous-fee cap. |
+| `vault_v2.midnight_adapter_sell` | `assets`, `units`, `all` | Vault, adapter, market, asset, fills, execution guard, and deadline. |
+
+Use `MidnightAdapterIntent` for these orders. **MidnightAdapterBundlesV1 is
+unaudited.** No address is shipped; supply an independently trusted
+`MidnightAdapterBundlesV1` deployment through `NewRegistry`. Static checks do
+not establish that an adapter belongs to the vault or that the order can fill.
 
 Use the original requested fee and recipient in `ReferralFee` when applicable;
 `MaxFeeBPS` separately caps any fee. Pass a vault's independently known
@@ -95,6 +109,11 @@ The verifier binds the expected market, amount and authorized legs to the
 bundle. It checks the encoded LTV guard, authorization and approval shape,
 fee caps, and reallocation structure. It does not check actual positions,
 liquidity, authorization state, or state-derived share and all-mode amounts.
+Borrow, collateral withdrawal, and refinance accept a signed `maxLtv` up to
+`ceil(floor(LLTV × 0.995) / 0.9975)` in WAD units, using the destination
+market's LLTV for refinance. Whether the guard fits the live position is left
+to simulation. When there is no market LTV bound, the guard must be
+`type(uint256).max`.
 Market-funded reallocations may repeat the same route. Idle-funded reallocations
 must use distinct vault/adapter pairs. For `blue.borrow` (with or without
 collateral), `blue.withdraw`, and `blue.refinance`, set
@@ -102,6 +121,19 @@ collateral), `blue.withdraw`, and `blue.refinance`, set
 original intent to an integer from 0 to 200. Omission requires zero penalty.
 Each leg's encoded rate must be at most the cap times 10^14. This does not cap
 the total loan-token charge or validate the aggregate amount reallocated.
+
+For `blue.lever`, `blue.delever`, and `blue.close`, use
+`BlueLeverageCalldataIntent` with the original market ID, limits, and deadline.
+Lever checks a fixed 100-bps cap on each reallocation leg and sums each leg's
+rounded-up charge before computing the swap input.
+
+The pinned TS 0.8.0 registry ships no ZeroExLeverageBundlesV1 addresses. Use
+`NewRegistry` to register an independently trusted bundle on a chain where 0x
+deploys the Cancun AllowanceHolder. Custom bundles may receive exact approvals
+only. Supply `SwapFee` and `ZeroExFee` only from independently approved terms,
+never from the calldata response. A positive buy-token 0x fee on Delever also
+requires the approved quote's `buy_amount`. Static verification does not check
+that the Settler is currently registered with 0x or that the swap will fill.
 
 ### Supported Midnight market actions
 
@@ -179,12 +211,16 @@ external checks or simulation.
   encode no collateral and no value.
 - `midnight.make_lend` with `FundingSource.Type: "variable_rate_market"` must
   park exactly `Amount` on the Blue market whose ID is `FundingSource.MarketID`
-  and whose loan token is the offers' loan token. The callback salt must be the
-  group ID of the callback-free offers the backend builds first: the published
-  offers with their callback cleared and their asset cap set back to `Amount`.
-  Every offer must name the maker's `BlueBuyCallback` (the CREATE2 address the
-  chain's `MidnightBlueBuyCallbackFactory` derives for `Account` and that salt)
-  with the ABI-encoded Blue market parameters as callback data. The loan-token
+  and whose loan token is the offers' loan token. Every offer must name the
+  maker's `BlueBuyCallback` (the CREATE2 address the chain's
+  `MidnightBlueBuyCallbackFactory` derives for `Account` and the calldata salt)
+  with the ABI-encoded Blue market parameters as callback data. The verifier
+  does not constrain which of the account's callbacks is used. Require EVM
+  simulation with the `midnightSupplyBlueMakeLend` limit for the same maker, Blue
+  market, and salt. The limit requires zero supply shares before the bundle but
+  cannot detect a drained callback that still backs live offers. Before signing,
+  check that the salt was generated or allowlisted for this publication, or
+  confirm that no live offers reference the callback. The loan-token
   approval names `MidnightBundlesV2`, not Midnight, and covers at least
   `Amount`. Native value is accepted only on a wrapped-native loan token, up to
   `Amount` and `Funding.MaxNativeAssets`. Whether the Blue market exists is left
@@ -199,7 +235,7 @@ external checks or simulation.
   taken.
 
 The default registry and ABIs are embedded from the pinned
-`@morpho-org/calldata-verifier@0.4.0` reference. For additional trusted deployments,
+`@morpho-org/calldata-verifier@0.8.0` reference. For additional trusted deployments,
 construct a `Registry` with `NewRegistry` and supply it in `VerifyOptions`.
 Registry construction copies the input, does not affect other verifications,
 and rejects any conflicting default address. Never populate the registry from
@@ -292,7 +328,7 @@ the static verifier still rejects calls that do not match the original intent.
 An authentication error is a `CalldataProofError`; do not fall back to the
 proof-free path if your application requires proof.
 
-### Known differences from TypeScript 0.4.0
+### Known differences from TypeScript 0.8.0
 
 - Go takes typed intents and calls, not arbitrary JavaScript objects. If you
   decode JSON into those types, the Go decoder can reject inputs that

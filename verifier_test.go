@@ -13,7 +13,7 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 )
 
-const vectorRevision = "139ecfe925f61b48b3f06c0eb9add6e5bc6717c4"
+const vectorRevision = "444a6909487efde030fadf072363e232ec2c6c05"
 const otherAccount = "0x3000000000000000000000000000000000000003"
 const zeroAddress = "0x0000000000000000000000000000000000000000"
 

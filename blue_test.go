@@ -14,6 +14,36 @@ func TestParityBlue(t *testing.T) {
 	runParity(t, "blue", parityIntent[BlueCalldataIntent], nil)
 }
 
+func TestBlueMaxLTV(t *testing.T) {
+	call := CalldataCall{ID: "bundle"}
+	lltv := big.NewInt(800_000_000_000_000_001)
+	cap := int64(797_994_987_468_671_680)
+	for _, tc := range []struct {
+		name   string
+		actual *big.Int
+		lltv   *big.Int
+		ok     bool
+	}{
+		{"at cap", big.NewInt(cap), lltv, true},
+		{"below cap", big.NewInt(cap - 1), lltv, true},
+		{"one over cap", big.NewInt(cap + 1), lltv, false},
+		{"sentinel with bound", maxUint256, lltv, false},
+		{"sentinel without bound", maxUint256, nil, true},
+		{"non-sentinel without bound", big.NewInt(cap), nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := checkBlueLTV(tc.actual, tc.lltv, call)
+			if tc.ok {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				requireError[*CalldataAmountError](t, err, "max_ltv", &call.ID)
+			}
+		})
+	}
+}
+
 // blue.test.ts: "requires authorization for native Blue supply" and
 // "rejects native Blue funding with an embedded ERC-2612 permit".
 func TestBlueNativeSupply(t *testing.T) {

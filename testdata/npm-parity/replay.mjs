@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 
 const require = createRequire(import.meta.url);
 const read = (name) => JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), "utf8"));
-const families = ["vault", "blue", "midnight", "offers", "makers", "proof"];
+const families = ["vault", "blue", "midnight", "offers", "makers", "proof", "leverage", "adapter"];
 const staticFamilies = ["vault", "blue", "midnight", "midnight-offers"];
 const intentJSONVectors = read("intent-json-vectors.json");
 const defaultJWKS = read("action-proof-jwks.json");
@@ -81,7 +81,8 @@ function sharedProof({ now, jwks, request, response }) {
   };
 }
 
-function replay(label, verify) {
+function replay(label, verifier, registry, recordedVerifier, recordedRegistry) {
+  const verify = verifier.verifyCalldata;
   assert.equal(typeof verify, "function");
   let parityCount = 0;
   let staticCount = 0;
@@ -96,10 +97,16 @@ function replay(label, verify) {
     assert.ok(cases.length > 0);
     parityCount += cases.length;
     for (const [index, raw] of cases.entries()) {
-      const { intent, calls, proof, decoded, error: expected, hasCause } = parityCase(raw, strings);
+      const { name, intent, calls, proof, decoded, error: expected, hasCause, registry: deployment } = parityCase(raw, strings);
+      const recorded = name.startsWith("leverageRecordedRoutes.test.ts:");
+      const activeRegistry = recorded ? recordedRegistry : registry;
+      if (deployment) {
+        activeRegistry.registerCustomAddresses({ addresses: { [intent.chain_id]: { bundles: deployment } } });
+      }
+      const verifyFixture = recorded ? recordedVerifier.verifyCalldata : verify;
       let matches;
       try {
-        matches = isDeepStrictEqual(verify(intent, calls, proof == null ? undefined : { proof }).map(callSummary), decoded);
+        matches = isDeepStrictEqual(verifyFixture(intent, calls, proof == null ? undefined : { proof }).map(callSummary), decoded);
       } catch (error) {
         matches = isDeepStrictEqual(errorSummary(error), expected) && (!hasCause || error.cause !== undefined);
       }
@@ -164,6 +171,18 @@ function replay(label, verify) {
   return mismatches;
 }
 
-const esm = await import("@morpho-org/calldata-verifier");
-const cjs = require("@morpho-org/calldata-verifier");
-if (replay("ESM", esm.verifyCalldata) + replay("CJS", cjs.verifyCalldata) !== 0) process.exitCode = 1;
+const verifier = "@morpho-org/calldata-verifier";
+const registry = "@morpho-org/morpho-ts";
+const recordedRoot = new URL("./.recorded-routes/", import.meta.url);
+const recordedRequire = createRequire(new URL("replay.mjs", recordedRoot));
+function importRecorded(name) {
+  const base = new URL(`node_modules/${name}/`, recordedRoot);
+  const manifest = JSON.parse(readFileSync(new URL("package.json", base), "utf8"));
+  return import(new URL(manifest.exports["."].import, base).href);
+}
+
+const esm = replay("ESM", await import(verifier), await import(registry),
+  await importRecorded(verifier), await importRecorded(registry));
+const cjs = replay("CJS", require(verifier), require(registry),
+  recordedRequire(verifier), recordedRequire(registry));
+if (esm + cjs !== 0) process.exitCode = 1;
