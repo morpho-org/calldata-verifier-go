@@ -27,10 +27,15 @@ function instrument(source, id) {
     if (n.type === "CallExpression" && n.arguments[0]?.type === "StringLiteral") {
       const c = n.callee;
       const test = name => name === "it" || name === "test";
-      if (test(c.name) || (c.type === "CallExpression" && c.callee.property?.name === "each" && test(c.callee.object?.name))) {
+      if (test(c.name) || (c.type === "CallExpression" && ["each", "prop"].includes(c.callee.property?.name) && test(c.callee.object?.name))) {
         const callback = n.arguments[1];
         if (callback?.type !== "ArrowFunctionExpression") throw Error("Unhandled test callback " + id + ":" + n.loc.start.line);
         edits.push([callback.start, callback.start, "__auditLabel(" + n.loc.start.line + ", "], [callback.end, callback.end, ")"]);
+        if (c.callee?.property?.name === "prop") {
+          const options = c.arguments[1];
+          if (options?.type !== "ObjectExpression") throw Error("Expected explicit property options " + id);
+          edits.push([options.end - 1, options.end - 1, ", seed: 1"]);
+        }
       }
     }
     for (const [key, child] of Object.entries(n)) if (key !== "loc" && key !== "extra") walk(child);
@@ -39,7 +44,7 @@ function instrument(source, id) {
   if (!hasVerifier) return;
   for (const [start,end,replacement] of edits.sort((a,b) => b[0]-a[0])) source = source.slice(0,start)+replacement+source.slice(end);
   if (id.endsWith("/actionProof.test.ts")) {
-    const cryptoImport = 'import { createHash, generateKeyPairSync, sign } from "node:crypto";';
+    const cryptoImport = "import { createHash, generateKeyPairSync, sign } from 'node:crypto';";
     if (!source.includes(cryptoImport)) throw new Error("Review the proof fixture signing adapter");
     source = source.replace(cryptoImport, `
 import { createHash, createPrivateKey, createPublicKey } from "node:crypto";
@@ -65,8 +70,12 @@ function sign(algorithm, message, { key, dsaEncoding }) {
 }
 `);
   }
+  const file = id.split("/").at(-1);
+  const role = file.startsWith("leverage") ? "zeroExLeverageBundlesV1" :
+    file.startsWith("midnightAdapter") ? "midnightAdapterBundlesV1" : undefined;
   return source + `
 import { appendFileSync as __appendAudit } from "node:fs";
+${role ? 'import { getChainAddresses as __auditChain } from "@morpho-org/morpho-ts";' : ""}
 let __auditLine = 0;
 function __auditLabel(line, f) {
   return (...a) => { __auditLine = line; return f(...a); };
@@ -77,9 +86,14 @@ function verifyCalldata(...a) {
   catch (e) { error = { type: e.constructor.name, field: e.field, callID: e.callId }; throw e; }
   finally {
     // Do not serialize the proof getter and mocked SHA mutation inputs.
-    if (!("actionProof.test.ts" === ${JSON.stringify(id.split("/").at(-1))} && [626,643].includes(__auditLine))) {
+    if (!("actionProof.test.ts" === ${JSON.stringify(file)} && [587,602].includes(__auditLine))) {
       if (!__auditLine) throw new Error("Unlabelled verifier call");
-      const item = { file: ${JSON.stringify(id.split("/").at(-1))}, line: __auditLine, input: a, out, error };
+      const item = { file: ${JSON.stringify(file)}, line: __auditLine, input: a, out, error };
+      ${role ? `const role = ${JSON.stringify(role)};
+      let registry;
+      try { registry = __auditChain(a[0].chain_id); } catch { /* Unknown chain. */ }
+      const deployment = registry?.bundles?.[role];
+      if (deployment) item.registry = { [role]: deployment };` : ""}
       __appendAudit(${JSON.stringify(capture)}, JSON.stringify(item, (_k, value) =>
         typeof value === "bigint" ? { $bigint: value.toString() } :
         value instanceof Uint8Array ? { $bytes: Array.from(value) } :

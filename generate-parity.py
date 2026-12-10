@@ -14,7 +14,12 @@ owner = {
     "actionProof": "proof",
     "blue": "blue",
     "blueSdk": "blue",
+    "leverage": "leverage",
+    "leverage.swapFee": "leverage",
+    "leverageRecordedRoutes": "leverage",
     "midnight": "midnight",
+    "midnightAdapter": "adapter",
+    "midnightAdapterSdk": "adapter",
     "midnightMakers": "makers",
     "midnightSdk": "midnight",
     "midnightOffers": "offers",
@@ -23,35 +28,37 @@ owner = {
     "verifyCalldata": "vault",
 }
 js_only = {
-    ("actionProof", 395): "The Go proof fields are byte slices; JS arrays are a distinct runtime type.",
-    ("actionProof", 410): "JavaScript realm identity does not apply to Go byte slices.",
-    ("actionProof", 428): "JS byte-view branding and Symbol.toStringTag are not Go input types.",
-    ("actionProof", 452): "Array-like objects cannot be passed as a Go slice of calls. The signed-response variant is replayed separately.",
-    ("actionProof", 626): "The Go proof body is a field on a value struct, not a JavaScript getter.",
-    ("actionProof", 643): "The JS test uses a mocked SHA call to mutate the caller's buffer mid-verification. Go uses synchronous stdlib SHA; mutating the caller's bytes concurrently would be a data race. Go clones the body before hashing and parsing.",
-    ("verifyCalldata", 53): "Go requires a string action in a typed intent; JavaScript coercion does not apply.",
-    ("verifyCalldata", 948): "TypeScript compile-time union and required-property assertions do not apply to Go's struct API.",
-    ("verifyCalldata", 958): "The JavaScript ABI subpath import restriction does not apply to the Go module.",
+    ("actionProof", 371): "The Go proof fields are byte slices; JS arrays are a distinct runtime type.",
+    ("actionProof", 383): "JavaScript realm identity does not apply to Go byte slices.",
+    ("actionProof", 401): "JS byte-view branding and Symbol.toStringTag are not Go input types.",
+    ("actionProof", 425): "Array-like objects cannot be passed as a Go slice of calls. The signed-response variant is replayed separately.",
+    ("actionProof", 587): "The Go proof body is a field on a value struct, not a JavaScript getter.",
+    ("actionProof", 602): "The JS test uses a mocked SHA call to mutate the caller's buffer mid-verification. Go clones the body before hashing and parsing; concurrent mutation is a data race.",
+    ("verifyCalldata", 48): "Go requires a string action in a typed intent; JavaScript coercion does not apply.",
+    ("verifyCalldata", 840): "TypeScript compile-time union and required-property assertions do not apply to Go's struct API.",
+    **{("verifyCalldata", i): "The JavaScript SDK import-boundary assertions do not apply to the Go module." for i in [923, 934, 954]},
 }
 mapped = {
-    **{("checks", i): "TestCheckNumericBounds" for i in [26, 39]},
-    **{("checks", i): "TestApprovalAndCanonicalEncoding" for i in [62, 71, 85, 100, 116]},
-    **{("actionProof", i): "TestActionProofBinding" for i in [347, 358, 484, 545, 558, 566, 577, 668, 684, 697]},
-    **{("actionProof", i): "TestActionProofVectors" for i in [494, 528]},
-    ("verifyCalldata", 40): "TestVaultVectors",
-    ("verifyCalldata", 86): "TestCalldataCallJSON",
-    ("blue", 32): "TestBlueVectors",
-    ("midnight", 54): "TestMidnightMarketVectors",
-    ("midnightMakers", 944): "TestMidnightBundleCallbackDeployments",
+    **{("checks", i): "TestCheckNumericBounds" for i in [28, 41]},
+    **{("checks", i): "TestApprovalAndCanonicalEncoding" for i in [64, 73, 87, 100, 113]},
+    **{("actionProof", i): "TestActionProofBinding" for i in [326, 337, 454, 508, 519, 527, 538, 625, 641, 654]},
+    **{("actionProof", i): "TestActionProofVectors" for i in [464, 494]},
+    ("verifyCalldata", 38): "TestVaultVectors",
+    ("verifyCalldata", 76): "TestCalldataCallJSON",
+    ("blue", 33): "TestBlueVectors",
+    ("midnight", 51): "TestMidnightMarketVectors",
+    ("midnightMakers", 869): "TestMidnightBundleCallbackDeployments",
+    ("leverage", 236): "TestBlueLeveragePrerequisites (mock shipped bundle; not shipped at this pin)",
+    ("leverage", 252): "TestBlueLeverageActions",
 }
 json_type_errors = {
-    ("verifyCalldata", 96, "calls"): "",
-    ("verifyCalldata", 142, "chain_id"): "chain_id",
-    ("verifyCalldata", 228, "max_fee_bps"): "max_fee_bps",
-    ("verifyCalldata", 914, "market"): "market",
-    ("blue", 143, "market"): "market",
-    ("midnightOffers", 336, "groups"): "groups",
-    ("actionProof", 291, "proof.exchange"): "RequestID",
+    ("verifyCalldata", 86, "calls"): "",
+    ("verifyCalldata", 126, "chain_id"): "chain_id",
+    ("verifyCalldata", 198, "max_fee_bps"): "max_fee_bps",
+    ("verifyCalldata", 806, "market"): "market",
+    ("blue", 129, "market"): "market",
+    ("midnightOffers", 280, "groups"): "groups",
+    ("actionProof", 275, "proof.exchange"): "RequestID",
 }
 
 def requires_type_rejection(source, line, intent, calls, proof, error):
@@ -94,11 +101,13 @@ def as_bytes(x):
 def entries(capture):
     for raw in capture.read_text().splitlines():
         data = json.loads(raw)
-        source = data["file"].split(".")[0]
+        source = data["file"].removesuffix(".test.ts")
         if (source, data["line"]) in js_only or (source, data["line"]) in mapped:
             continue
         intent, calls, *options = data["input"]
         v = dict(intent=intent, calls=calls)
+        if "registry" in data:
+            v["registry"] = data["registry"]
         if data.get("error"):
             v["error"] = data["error"]
         else:
@@ -114,7 +123,8 @@ def entries(capture):
             field = requires_type_rejection(source, data["line"], intent, calls, v.get("proof"), data["error"])
             if field is not None:
                 v["jsonTypeError"] = field
-            if (source, data["line"]) == ("verifyCalldata", 142) and isinstance(intent["chain_id"], int):
+            if ((source, data["line"]) == ("verifyCalldata", 126) and isinstance(intent["chain_id"], int)
+                    or (source, data["line"]) == ("leverage", 587)):
                 v["hasCause"] = True
         yield owner[source], f'{data["file"]}:{data["line"]}', v
 
@@ -143,7 +153,8 @@ def main():
         grouped[family][name][compact] = vector
     stale = []
     for family, test_file in {
-        "blue": "blue_test.go", "makers": "midnight_makers_test.go",
+        "adapter": "midnight_adapter_test.go", "blue": "blue_test.go",
+        "leverage": "blue_leverage_test.go", "makers": "midnight_makers_test.go",
         "midnight": "midnight_test.go", "offers": "midnight_offers_test.go",
         "proof": "action_proof_test.go", "vault": "parity_test.go",
     }.items():

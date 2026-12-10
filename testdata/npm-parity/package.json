@@ -2,7 +2,11 @@
   "name": "calldata-verifier-npm-parity",
   "private": true,
   "dependencies": {
-    "@morpho-org/calldata-verifier": "0.4.0",
-    "@morpho-org/morpho-sdk": "10.5.0"
+    "@morpho-org/blue-sdk": "8.6.0",
+    "@morpho-org/blue-sdk-viem": "7.8.0",
+    "@morpho-org/calldata-verifier": "0.8.0",
+    "@morpho-org/midnight-sdk": "2.11.0",
+    "@morpho-org/morpho-sdk": "10.9.0",
+    "@morpho-org/morpho-ts": "4.6.1"
   }
 }

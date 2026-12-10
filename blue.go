@@ -218,14 +218,17 @@ func checkBlueFee(intent BlueCalldataIntent, fee *big.Int, to common.Address, ca
 }
 
 func checkBlueLTV(actual, lltv *big.Int, call CalldataCall) error {
-	want := maxUint256
-	if lltv != nil {
-		want = new(big.Int).Sub(lltv, big.NewInt(5_000_000_000_000_000))
-		if want.Sign() < 0 {
-			want.SetInt64(0)
+	if lltv == nil {
+		if actual.Cmp(maxUint256) != 0 {
+			return amountError("max_ltv", call)
 		}
+		return nil
 	}
-	if actual.Cmp(want) != 0 {
+	safeLTV := new(big.Int).Mul(lltv, big.NewInt(995))
+	safeLTV.Quo(safeLTV, big.NewInt(1000))
+	cap := new(big.Int).Mul(safeLTV, big.NewInt(400))
+	cap.Add(cap, big.NewInt(398)).Quo(cap, big.NewInt(399))
+	if actual.Cmp(cap) > 0 {
 		return amountError("max_ltv", call)
 	}
 	return nil
