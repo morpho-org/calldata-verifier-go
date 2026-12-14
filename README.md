@@ -362,3 +362,20 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for tests, parity replay, fixture
 regeneration, and the opt-in Actions API test. See [CHANGELOG.md](CHANGELOG.md)
 for releases and their matching TypeScript versions. Report vulnerabilities
 privately as described in [SECURITY.md](SECURITY.md).
+
+### Releases
+
+Bump the root `VERSION` (for example, `v0.8.0`) in a reviewed PR. After the Go
+checks, npm parity, and zizmor pass on `main`, CI signs and pushes the annotated
+tag for the tested commit and creates its GitHub Release. The first passing
+run with a missing tag publishes it; the workflow never moves an existing tag.
+
+Repository admins configure a `release` environment restricted to `main`:
+
+- Variable `RELEASE_APP_ID` and secret `RELEASE_APP_PRIVATE_KEY`: a GitHub App
+  installed only on this repository, with Contents write access. Permit the
+  App to create `v*` tags; keep update and deletion restrictions in a separate
+  ruleset the App cannot bypass.
+- Secret `RELEASE_SSH_SIGNING_KEY`: the dedicated passphrase-free SSH private
+  key used to sign the annotated tags. Distribute the public key to anyone
+  who needs to verify the tags.
