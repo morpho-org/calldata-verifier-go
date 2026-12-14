@@ -33,6 +33,7 @@ type parityVector struct {
 	Intent        json.RawMessage
 	Calls         json.RawMessage
 	Proof         json.RawMessage
+	Registry      *Deployment
 	Error         *parityError
 	Decoded       []parityCall
 	JSONTypeError *string
@@ -170,7 +171,18 @@ func runParity(t *testing.T, family string, intent func([]byte) (CalldataIntent,
 					if len(vector.Proof) != 0 {
 						t.Fatal("proof fixture must run through the proof verifier")
 					}
-					decoded, err = VerifyCalldata(request, calls)
+					var opts VerifyOptions
+					if vector.Registry != nil {
+						var common CommonIntent
+						if err := json.Unmarshal(vector.Intent, &common); err != nil {
+							t.Fatal(err)
+						}
+						opts.Registry, err = NewRegistry(map[uint64]Deployment{common.ChainID: *vector.Registry})
+						if err != nil {
+							t.Fatal(err)
+						}
+					}
+					decoded, err = VerifyCalldata(request, calls, opts)
 				} else {
 					decoded, err = verify(request, calls, vector.Proof)
 				}
@@ -238,4 +250,12 @@ func parityIntent[T CalldataIntent](raw []byte) (CalldataIntent, error) {
 
 func TestParityVault(t *testing.T) {
 	runParity(t, "vault", parityIntent[VaultCalldataIntent], nil)
+}
+
+func TestParityBlueLeverage(t *testing.T) {
+	runParity(t, "leverage", parityIntent[BlueLeverageCalldataIntent], nil)
+}
+
+func TestParityMidnightAdapter(t *testing.T) {
+	runParity(t, "adapter", parityIntent[MidnightAdapterIntent], nil)
 }

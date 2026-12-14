@@ -27,7 +27,6 @@ const (
 	maxOfferTimestamp          = 1_000_000_000_000 - 1
 	secondsPerDay              = 86_400
 	maturityTimeOfDay          = 15 * 3_600
-	offerTypeID                = "0x9905214264a9fb7b6cc1b0e33db7a04687c6e4185a84755d29914314aa9d8906"
 	priceRatifierV1OfferTypeID = "0x62a94097fbcb9b56e3cf7b4f7bb075b49540b1364815434ff4b16bc4decb303d"
 	rateRatifierV1OfferTypeID  = "0x8e0f9c17bf7e919b5f22e8c6c4e787905f45864a4be441067bbd2e65b35c3de1"
 	marketTypeID               = "0x510b3862f3816a109c9340b76972e8a30984246be06e034ae12ed2934220391a"
@@ -85,7 +84,6 @@ type makerContext struct {
 type makerBlueFunding struct {
 	loanToken    common.Address
 	assets       *big.Int
-	salt         [32]byte
 	callback     common.Address
 	callbackData []byte
 }
@@ -236,7 +234,7 @@ func (c makerContext) blueFunding(args []any) (*makerBlueFunding, error) {
 		return nil, &CalldataUnsupportedError{detail("funding_source", &c.call, nil)}
 	}
 	return &makerBlueFunding{
-		loanToken: market.LoanToken, assets: assets, salt: salt, callback: callback, callbackData: callbackData,
+		loanToken: market.LoanToken, assets: assets, callback: callback, callbackData: callbackData,
 	}, nil
 }
 
@@ -275,19 +273,6 @@ func (c makerContext) offers(args []any) ([]midnightOffer, error) {
 	}
 	if len(items) != len(offers.Entries) {
 		return nil, callError("offers.entries", &call)
-	}
-	if c.blue != nil {
-		members := make([][]byte, len(items))
-		for i, item := range items {
-			offer := item.Offer
-			offer.MaxAssets, offer.Callback, offer.CallbackData = c.cap, common.Address{}, nil
-			member := protocolOfferHash(offer, [32]byte{})
-			members[i] = member[:]
-		}
-		slices.SortFunc(members, bytes.Compare)
-		if crypto.Keccak256Hash(members...) != c.blue.salt {
-			return nil, callError("callback_salt", &call)
-		}
 	}
 	leaves, root, group, err := rebuildOfferTree(items, offers.Type == "rate")
 	if err != nil && !errors.Is(err, errOfferRootMismatch) {
@@ -653,31 +638,6 @@ func hashMakerLeaf(leaf makerLeaf, rate, member bool) [32]byte {
 		encoded = append(encoded, word(value)...)
 	}
 	return crypto.Keccak256Hash(encoded)
-}
-
-func protocolOfferHash(offer midnightOffer, group [32]byte) [32]byte {
-	market := midnightMarketHash(offer.Market)
-	var encoded []byte
-	for _, word := range [][]byte{
-		common.FromHex(offerTypeID), market[:], boolWord(offer.Buy),
-		common.BytesToHash(offer.Maker[:]).Bytes(), common.BigToHash(offer.Start).Bytes(),
-		common.BigToHash(offer.Expiry).Bytes(), common.BigToHash(offer.Tick).Bytes(), group[:],
-		common.BytesToHash(offer.Callback[:]).Bytes(), crypto.Keccak256(offer.CallbackData),
-		common.BytesToHash(offer.ReceiverIfMakerIsSeller[:]).Bytes(), common.BytesToHash(offer.Ratifier[:]).Bytes(),
-		boolWord(offer.ReduceOnly), common.BigToHash(offer.MaxUnits).Bytes(), common.BigToHash(offer.MaxAssets).Bytes(),
-		common.BigToHash(offer.ContinuousFeeCap).Bytes(),
-	} {
-		encoded = append(encoded, word...)
-	}
-	return crypto.Keccak256Hash(encoded)
-}
-
-func boolWord(v bool) []byte {
-	word := make([]byte, 32)
-	if v {
-		word[31] = 1
-	}
-	return word
 }
 
 func midnightMarketHash(market midnightMarket) [32]byte {

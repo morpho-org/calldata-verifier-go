@@ -2,6 +2,7 @@ import base64
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -83,6 +84,9 @@ def main():
         archive = Path(scratch) / "package.tgz"
         for path, entry in sorted(entries.items(), key=lambda item: item[0].count("/")):
             install_package(path, entry, archive)
+    # Recorded routes use a different bundle on the same chain. The published
+    # registry refuses conflicting registrations, so give them a separate graph.
+    shutil.copytree(ROOT / "node_modules", ROOT / ".recorded-routes" / "node_modules")
     print(f"Verified and extracted {len(entries)} locked registry tarballs")
 
 

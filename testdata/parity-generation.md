@@ -2,7 +2,7 @@
 
 Use a clean checkout of [the public SDK source](https://github.com/morpho-org/sdks)
 at the revision in `generate-snapshot.ts`, with its lockfile dependencies installed.
-The pin is the `gitCommit` in the [published 0.4.0 npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/@morpho-org%2fcalldata-verifier@0.4.0).
+The pin is the `gitCommit` in the [published 0.8.0 npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/@morpho-org%2fcalldata-verifier@0.8.0).
 From this repository's root, run:
 
 ```sh
@@ -15,7 +15,11 @@ plugin. It updates the parity fixtures for
 every action family on the current branch, including Action Proof where
 present. Proofs created by the TypeScript tests use reproducible test-only
 keys and signatures during capture. The plugin does not edit the SDK
-checkout or require new SDK exports.
+checkout or require new SDK exports. It fixes the property-test seed for
+reproducible fixture bytes while keeping the upstream run counts.
+Tests with custom bundle addresses capture the test registry separately from
+the calldata. The mock-only shipped-bundle approval case is mapped to a Go
+unit test; the pinned SDK does not ship a leverage bundle address.
 
 To compare regenerated parity fixtures without rewriting them, run:
 
@@ -41,6 +45,10 @@ From a clean checkout, run:
 python3 testdata/npm-parity/install.py
 node --permission --allow-fs-read="$PWD/testdata" testdata/npm-parity/replay.mjs
 ```
+
+The npm lock pins the SDK workspace packages to their versions at the source
+revision, including `morpho-ts@4.6.1`. Recorded routes use a separate installed
+copy so their Base bundle registration cannot conflict with the other tests.
 
 The npm check covers every captured case and shared vector. For malformed
 inputs that Go rejects during JSON decoding, it checks the separately recorded

@@ -704,7 +704,7 @@ func (c midnightContext) supplyCollateralWithNative(args []any) ([]midnightPull,
 	return pulls, c.native(wrapped, cap, true)
 }
 
-func (c midnightContext) fills(entries reflect.Value, buy bool) error {
+func (c midnightContext) fills(entries reflect.Value, buy bool, excludedMakers ...string) error {
 	var firstMaker common.Address
 	for i := 0; i < entries.Len(); i++ {
 		entry := entries.Index(i)
@@ -715,6 +715,11 @@ func (c midnightContext) fills(entries reflect.Value, buy bool) error {
 		maker := offer.FieldByName("Maker").Interface().(common.Address)
 		if offer.FieldByName("Buy").Bool() != buy || entry.FieldByName("Units").Interface().(*big.Int).Sign() == 0 || sameAddress(maker.Hex(), c.intent.Account) {
 			return callError("offer_fills", &c.call)
+		}
+		for _, excluded := range excludedMakers {
+			if sameAddress(maker.Hex(), excluded) {
+				return callError("offer_fills", &c.call)
+			}
 		}
 		if c.take != nil {
 			group := common.Hash(offer.FieldByName("Group").Interface().([32]byte))
