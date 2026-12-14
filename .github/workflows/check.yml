@@ -165,9 +165,9 @@ jobs:
         run: |
           set -euo pipefail
           version="$(< VERSION)"
-          if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+          if [[ ! "$version" =~ ^v(0|1)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
              ! cmp -s VERSION <(printf '%s\n' "$version"); then
-            echo "::error::VERSION must contain one vMAJOR.MINOR.PATCH line."
+            echo "::error::VERSION must contain one canonical vMAJOR.MINOR.PATCH line with major 0 or 1."
             exit 1
           fi
 
@@ -235,9 +235,13 @@ jobs:
               exit 1
             fi
           else
+            if ! ts_version="$(jq -er '.dependencies["@morpho-org/calldata-verifier"] | select(type == "string" and length > 0)' testdata/npm-parity/package.json)"; then
+              echo "::error::Missing TypeScript verifier version in testdata/npm-parity/package.json."
+              exit 1
+            fi
             git -c user.name='github-actions[bot]' -c user.email="$signer" -c gpg.format=ssh \
               -c user.signingkey="$signing_dir/key" tag -s "$VERSION" "$GITHUB_SHA" \
-              -m "$VERSION: matches @morpho-org/calldata-verifier ${VERSION#v}"
+              -m "$VERSION: matches @morpho-org/calldata-verifier $ts_version"
           fi
           git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile="$signing_dir/allowed_signers" tag -v "$VERSION"
           if [[ "$TAG_EXISTS" == false ]]; then
