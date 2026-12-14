@@ -81,7 +81,7 @@ function sharedProof({ now, jwks, request, response }) {
   };
 }
 
-function replay(label, verifier, registry, recordedVerifier, recordedRegistry) {
+function replay(label, verifier, registry) {
   const verify = verifier.verifyCalldata;
   assert.equal(typeof verify, "function");
   let parityCount = 0;
@@ -97,16 +97,13 @@ function replay(label, verifier, registry, recordedVerifier, recordedRegistry) {
     assert.ok(cases.length > 0);
     parityCount += cases.length;
     for (const [index, raw] of cases.entries()) {
-      const { name, intent, calls, proof, decoded, error: expected, hasCause, registry: deployment } = parityCase(raw, strings);
-      const recorded = name.startsWith("leverageRecordedRoutes.test.ts:");
-      const activeRegistry = recorded ? recordedRegistry : registry;
+      const { intent, calls, proof, decoded, error: expected, hasCause, registry: deployment } = parityCase(raw, strings);
       if (deployment) {
-        activeRegistry.registerCustomAddresses({ addresses: { [intent.chain_id]: { bundles: deployment } } });
+        registry.registerCustomAddresses({ addresses: { [intent.chain_id]: { bundles: deployment } } });
       }
-      const verifyFixture = recorded ? recordedVerifier.verifyCalldata : verify;
       let matches;
       try {
-        matches = isDeepStrictEqual(verifyFixture(intent, calls, proof == null ? undefined : { proof }).map(callSummary), decoded);
+        matches = isDeepStrictEqual(verify(intent, calls, proof == null ? undefined : { proof }).map(callSummary), decoded);
       } catch (error) {
         matches = isDeepStrictEqual(errorSummary(error), expected) && (!hasCause || error.cause !== undefined);
       }
@@ -173,16 +170,6 @@ function replay(label, verifier, registry, recordedVerifier, recordedRegistry) {
 
 const verifier = "@morpho-org/calldata-verifier";
 const registry = "@morpho-org/morpho-ts";
-const recordedRoot = new URL("./.recorded-routes/", import.meta.url);
-const recordedRequire = createRequire(new URL("replay.mjs", recordedRoot));
-function importRecorded(name) {
-  const base = new URL(`node_modules/${name}/`, recordedRoot);
-  const manifest = JSON.parse(readFileSync(new URL("package.json", base), "utf8"));
-  return import(new URL(manifest.exports["."].import, base).href);
-}
-
-const esm = replay("ESM", await import(verifier), await import(registry),
-  await importRecorded(verifier), await importRecorded(registry));
-const cjs = replay("CJS", require(verifier), require(registry),
-  recordedRequire(verifier), recordedRequire(registry));
+const esm = replay("ESM", await import(verifier), await import(registry));
+const cjs = replay("CJS", require(verifier), require(registry));
 if (esm + cjs !== 0) process.exitCode = 1;

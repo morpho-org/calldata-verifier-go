@@ -55,6 +55,7 @@ func (i *MidnightAdapterIntent) UnmarshalJSON(data []byte) error {
 var midnightAdapterCallbackArgs = abi.Arguments{
 	{Name: "fundingAdapter", Type: mustType("address", nil)},
 	{Name: "fundingData", Type: mustType("bytes", nil)},
+	{Name: "boundContract", Type: mustType("address", nil)},
 }
 
 func verifyMidnightAdapter(intent MidnightAdapterIntent, calls []CalldataCall, chain Deployment) ([]DecodedCalldataCall, error) {
@@ -210,12 +211,15 @@ func checkMidnightAdapterFunding(ctx midnightContext, intent MidnightAdapterInte
 	if err != nil {
 		return err
 	}
+	zero := common.Address{}
+	if args[2].(common.Address) != zero {
+		return &CalldataUnsupportedError{detail("funding.bound_contract", &call, nil)}
+	}
 	fundingAdapter, data := args[0].(common.Address), args[1].([]byte)
 	funding := intent.Funding
 	if funding == nil {
 		return &CalldataUnsupportedError{detail("funding.type", &call, nil)}
 	}
-	zero := common.Address{}
 	switch funding.Type {
 	case "idle":
 		if fundingAdapter != zero {
