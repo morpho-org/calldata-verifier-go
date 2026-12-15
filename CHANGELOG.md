@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Verifies SDK leverage plans that grant bundle authorization before the
+  operation and revoke it afterward. The revoke must match the grant, and
+  nonzero approvals in the plan must match the exact token pulls.
 - Matches [`@morpho-org/calldata-verifier@0.9.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.9.0).
 - Vault V2 Midnight adapter buys require three-field callback data with a zero
   `boundContract`. Legacy two-field data and nonzero bound contracts are

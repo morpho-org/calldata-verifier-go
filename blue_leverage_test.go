@@ -225,7 +225,7 @@ func TestBlueLeveragePrerequisites(t *testing.T) {
 			requireAdapterError(t, err, tt.class, tt.field, tt.id)
 		})
 	}
-	if _, err := leveragePrerequisites([]CalldataCall{over}, o.bundle.Hex(), o.chain, []leveragePull{{o.buy, big.NewInt(300)}}, true, false); err != nil {
+	if _, _, err := leveragePrerequisites([]CalldataCall{over}, o.bundle.Hex(), o.chain, []leveragePull{{o.buy, big.NewInt(300)}}, true, false); err != nil {
 		t.Fatal(err)
 	}
 	_, err := VerifyCalldata(o.intent, []CalldataCall{order})
@@ -244,6 +244,60 @@ func TestBlueLeverageShippedApproval(t *testing.T) {
 	}
 	if _, err := VerifyCalldata(o.intent, calls); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestBlueLeveragePairedRevokeGuards(t *testing.T) {
+	const base = 8453
+	chain := defaultSnapshot.Deployments[base]
+	bundle := common.HexToAddress(chain.ZeroExLeverageBundlesV1)
+	blue := common.HexToAddress(chain.Blue)
+	for _, action := range []string{"blue.lever", "blue.delever", "blue.close"} {
+		t.Run(action, func(t *testing.T) {
+			o := leverageOrderFixture(action, base, chain, bundle)
+			grant := o.authorize(t)
+			order := o.order(t, o.swap(t, o.slippage()))
+			auth := func(id string, spender common.Address, authorized bool) CalldataCall {
+				return leverageTestCall(id, blue, leverageTestData(t, "blue", "setAuthorization", spender, authorized))
+			}
+			revoke := auth("revoke", bundle, false)
+			wrongSpender := auth("wrong-spender", leverageAddr(8), false)
+			wrongFlag := auth("wrong-flag", bundle, true)
+			extra := auth("extra-revoke", bundle, false)
+			wrongTarget := revoke
+			wrongTarget.To = leverageAddr(8).Hex()
+			for _, tc := range []struct {
+				name, class, field string
+				calls              []CalldataCall
+				id                 *string
+			}{
+				{"without grant", "call", "authorization", []CalldataCall{order, revoke}, &revoke.ID},
+				{"different spender", "target", "authorization.spender", []CalldataCall{grant, order, wrongSpender}, &wrongSpender.ID},
+				{"authorized flag", "call", "authorization", []CalldataCall{grant, order, wrongFlag}, &wrongFlag.ID},
+				{"extra trailing call", "target", "to", []CalldataCall{grant, order, revoke, extra}, &revoke.ID},
+				{"wrong target", "target", "to", []CalldataCall{grant, order, wrongTarget}, &wrongTarget.ID},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					_, err := VerifyCalldata(o.intent, tc.calls)
+					requireLeverageError(t, err, tc.class, tc.field, tc.id)
+				})
+			}
+			t.Run("valid", func(t *testing.T) {
+				var calls []CalldataCall
+				if action == "blue.lever" {
+					calls = append(calls, o.approval(t, o.buy, big.NewInt(0)), o.approval(t, o.buy, big.NewInt(300)),
+						o.approval(t, o.sell, big.NewInt(0)), o.approval(t, o.sell, big.NewInt(1000)))
+				}
+				calls = append(calls, grant, order, revoke)
+				verified, err := VerifyCalldata(o.intent, calls)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(verified) != len(calls) || verified[len(verified)-1].Call != revoke {
+					t.Fatal("revoke missing from verified calls")
+				}
+			})
+		})
 	}
 }
 

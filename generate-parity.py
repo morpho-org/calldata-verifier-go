@@ -10,6 +10,8 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent
 fixture_dir = root / 'testdata'
+paired_leverage_revision = "10e0c38c38e752459b1885618f27255389efd3c2"
+paired_leverage_cases = "accepts the Lever plan and its approvals|accepts a Delever TransactionPlan with its authorization"
 owner = {
     "actionProof": "proof",
     "blue": "blue",
@@ -98,11 +100,11 @@ def as_bytes(x):
         x = x.get("$bytes", x.get("data"))
     return base64.b64encode(bytes(x)).decode() if isinstance(x, list) else x
 
-def entries(capture):
+def entries(capture, paired_leverage):
     for raw in capture.read_text().splitlines():
         data = json.loads(raw)
         source = data["file"].removesuffix(".test.ts")
-        if (source, data["line"]) in js_only or (source, data["line"]) in mapped:
+        if not paired_leverage and ((source, data["line"]) in js_only or (source, data["line"]) in mapped):
             continue
         intent, calls, *options = data["input"]
         v = dict(intent=intent, calls=calls)
@@ -126,38 +128,44 @@ def entries(capture):
             if ((source, data["line"]) == ("verifyCalldata", 126) and isinstance(intent["chain_id"], int)
                     or (source, data["line"]) == ("leverage", 587)):
                 v["hasCause"] = True
-        yield owner[source], f'{data["file"]}:{data["line"]}', v
+        yield "paired-leverage" if paired_leverage else owner[source], f'{data["file"]}:{data["line"]}', v
 
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument("checkout", type=Path)
     cli.add_argument("--check", action="store_true")
+    cli.add_argument("--paired-leverage", action="store_true")
     args = cli.parse_args()
     checkout = args.checkout.resolve()
     git = lambda *a: subprocess.check_output(["git", "-C", checkout, *a], text=True).strip()
-    revision = re.search(r'^const revision = "([a-f0-9]{40})";$', (root / "generate-snapshot.ts").read_text(), re.M)[1]
+    revision = paired_leverage_revision if args.paired_leverage else re.search(
+        r'^const revision = "([a-f0-9]{40})";$', (root / "generate-snapshot.ts").read_text(), re.M)[1]
     if git("rev-parse", "HEAD") != revision or git("status", "--porcelain", "--untracked-files=no"):
         cli.error(f"expected a clean SDK checkout at {revision}")
     with tempfile.TemporaryDirectory(prefix="calldata-parity-") as work:
         capture = Path(work) / "capture.ndjson"
+        command = ["node", checkout / "node_modules/vitest/vitest.mjs", "run",
+                   "--config", root / "capture-parity.mjs", "--configLoader", "runner"]
+        if args.paired_leverage:
+            command += ["packages/calldata-verifier/src/leverage.test.ts", "-t", paired_leverage_cases]
         subprocess.run(
-            ["node", checkout / "node_modules/vitest/vitest.mjs", "run",
-             "--config", root / "capture-parity.mjs", "--configLoader", "runner"],
+            command,
             cwd=checkout, check=True,
             env={**os.environ, "PARITY_SDK_CHECKOUT": str(checkout), "PARITY_CAPTURE": str(capture)},
         )
-        vectors = list(entries(capture))
+        vectors = list(entries(capture, args.paired_leverage))
     grouped = collections.defaultdict(lambda: collections.defaultdict(dict))
     for family, name, vector in vectors:
         compact = json.dumps(vector, separators=(",", ":"), sort_keys=True)
         grouped[family][name][compact] = vector
     stale = []
-    for family, test_file in {
+    families = {"paired-leverage": "parity_test.go"} if args.paired_leverage else {
         "adapter": "midnight_adapter_test.go", "blue": "blue_test.go",
         "leverage": "blue_leverage_test.go", "makers": "midnight_makers_test.go",
         "midnight": "midnight_test.go", "offers": "midnight_offers_test.go",
         "proof": "action_proof_test.go", "vault": "parity_test.go",
-    }.items():
+    }
+    for family, test_file in families.items():
         if not (root / test_file).is_file():
             continue
         path = fixture_dir / f"ts-parity-{family}.json"

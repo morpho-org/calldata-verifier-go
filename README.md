@@ -134,9 +134,13 @@ Lever checks a fixed 100-bps cap on each reallocation leg and sums each leg's
 rounded-up charge before computing the swap input.
 
 Blue leverage works out of the box on the chains marked **Yes** above.
-Only shipped bundles may receive unlimited approvals. On other chains where
-0x deploys the Cancun AllowanceHolder, use `NewRegistry` to register an
-independently trusted bundle; its approvals may not exceed the pull amounts.
+An SDK transaction plan may revoke its bundle authorization after the leverage
+call only if it granted authorization to the same bundle earlier in the plan.
+When a plan ends with a revoke, every nonzero approval must match its token pull
+amount exactly. Only shipped bundles without a trailing revoke may receive
+unlimited approvals. On other chains where 0x deploys the Cancun AllowanceHolder,
+use `NewRegistry` to register an independently trusted bundle; its approvals
+may not exceed the pull amounts.
 Remove any conflicting custom registration on a chain that now ships a bundle.
 Supply `SwapFee` and `ZeroExFee` only from independently approved terms,
 never from the calldata response. A positive buy-token 0x fee on Delever also

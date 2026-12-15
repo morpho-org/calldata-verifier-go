@@ -95,6 +95,15 @@ func parityArg(value reflect.Value) any {
 
 var parityReference = regexp.MustCompile(`"\$p([0-9]+)"`)
 
+const pairedLeverageRevision = "10e0c38c38e752459b1885618f27255389efd3c2"
+
+func parityRevision(family string) string {
+	if family == "paired-leverage" {
+		return pairedLeverageRevision
+	}
+	return vectorRevision
+}
+
 func TestParityFixturePins(t *testing.T) {
 	generator, err := os.ReadFile("generate-snapshot.ts")
 	if err != nil {
@@ -111,6 +120,14 @@ func TestParityFixturePins(t *testing.T) {
 	if snapshot.Revision != vectorRevision {
 		t.Fatal("SDK snapshot revision differs from the generator pin")
 	}
+	parityGenerator, err := os.ReadFile("generate-parity.py")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pairedPin := regexp.MustCompile(`(?m)^paired_leverage_revision = "([a-f0-9]{40})"\r?$`).FindSubmatch(parityGenerator)
+	if len(pairedPin) != 2 || string(pairedPin[1]) != pairedLeverageRevision {
+		t.Fatal("paired leverage generator and Go vector pins differ")
+	}
 	files, err := filepath.Glob("testdata/ts-parity-*.json")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("expected parity fixtures: %v", err)
@@ -124,8 +141,9 @@ func TestParityFixturePins(t *testing.T) {
 		if err := json.Unmarshal(raw, &fixture); err != nil {
 			t.Fatalf("%s: %v", file, err)
 		}
-		if fixture.Revision != vectorRevision {
-			t.Fatalf("%s is not generated at %s; run generate-parity.py", file, vectorRevision)
+		family := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(file), "ts-parity-"), ".json")
+		if want := parityRevision(family); fixture.Revision != want {
+			t.Fatalf("%s is not generated at %s; run generate-parity.py", file, want)
 		}
 	}
 }
@@ -144,7 +162,7 @@ func runParity(t *testing.T, family string, intent func([]byte) (CalldataIntent,
 	if err := json.Unmarshal(data, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Revision != vectorRevision || len(fixture.Cases) == 0 {
+	if fixture.Revision != parityRevision(family) || len(fixture.Cases) == 0 {
 		t.Fatal("invalid parity fixture provenance or empty cases")
 	}
 	for _, rawCase := range fixture.Cases {
@@ -254,6 +272,10 @@ func TestParityVault(t *testing.T) {
 
 func TestParityBlueLeverage(t *testing.T) {
 	runParity(t, "leverage", parityIntent[BlueLeverageCalldataIntent], nil)
+}
+
+func TestParityBlueLeveragePairedRevoke(t *testing.T) {
+	runParity(t, "paired-leverage", parityIntent[BlueLeverageCalldataIntent], nil)
 }
 
 func TestParityMidnightAdapter(t *testing.T) {

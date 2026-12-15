@@ -28,6 +28,18 @@ To compare regenerated parity fixtures without rewriting them, run:
 python3 generate-parity.py /path/to/pinned-sdk-checkout --check
 ```
 
+The paired-leverage fixture is pinned separately to the clean public source
+revision in the [0.11.0 npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/@morpho-org%2fcalldata-verifier@0.11.0),
+which also released `@morpho-org/morpho-sdk@10.13.0`. It captures the two
+SDK-built Lever and Delever plans and their rejection cases without changing
+the existing snapshot or the locked 0.9.0 npm replay (which does not support
+paired revokes).
+
+```sh
+python3 generate-parity.py /path/to/paired-leverage-sdk-checkout --paired-leverage
+python3 generate-parity.py /path/to/paired-leverage-sdk-checkout --paired-leverage --check
+```
+
 Use `python` instead of `python3` on Windows. Git attributes preserve the
 committed bytes of the generated JSON and copied proof fixtures even when
 `core.autocrlf` is enabled.

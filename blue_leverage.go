@@ -115,7 +115,17 @@ func verifyBlueLeverage(intent BlueLeverageCalldataIntent, calls []CalldataCall,
 		}
 		return nil, callError("action", first)
 	}
-	call, err := selectMain(calls, 6)
+	const maxOperationCalls = 6
+	last, err := selectMain(calls, maxOperationCalls+1)
+	if err != nil {
+		return nil, err
+	}
+	operationCalls := calls
+	hasRevoke := sameAddress(last.To, chain.Blue)
+	if hasRevoke {
+		operationCalls = calls[:len(calls)-1]
+	}
+	call, err := selectMain(operationCalls, maxOperationCalls)
 	if err != nil {
 		return nil, err
 	}
@@ -149,11 +159,22 @@ func verifyBlueLeverage(intent BlueLeverageCalldataIntent, calls []CalldataCall,
 		return nil, err
 	}
 	shipped := sameAddress(defaultSnapshot.Deployments[intent.ChainID].ZeroExLeverageBundlesV1, call.To)
-	prerequisites, err := leveragePrerequisites(calls[:len(calls)-1], call.To, chain, pulls, authorize, !shipped)
+	prerequisites, hasGrant, err := leveragePrerequisites(operationCalls[:len(operationCalls)-1], call.To, chain, pulls, authorize, hasRevoke || !shipped)
 	if err != nil {
 		return nil, err
 	}
-	return append(prerequisites, decoded), nil
+	checked := append(prerequisites, decoded)
+	if hasRevoke {
+		if !hasGrant {
+			return nil, callError("authorization", &last)
+		}
+		revoke, err := checkLeverageAuthorization(last, call.To, false)
+		if err != nil {
+			return nil, err
+		}
+		checked = append(checked, revoke)
+	}
+	return checked, nil
 }
 
 func decodeLeverageCall(call CalldataCall, name string) (DecodedCalldataCall, error) {
@@ -291,27 +312,35 @@ func checkLeverageWrap(funding *Funding, chain Deployment, wrapped common.Addres
 	return amountError("value", call)
 }
 
-func leveragePrerequisites(calls []CalldataCall, bundle string, chain Deployment, pulls []leveragePull, authorize, exact bool) ([]DecodedCalldataCall, error) {
+func checkLeverageAuthorization(call CalldataCall, bundle string, authorized bool) (DecodedCalldataCall, error) {
+	if err := expectZeroValue(call); err != nil {
+		return DecodedCalldataCall{}, err
+	}
+	decoded, err := decodeLeverageCall(call, "blue")
+	if err != nil {
+		return DecodedCalldataCall{}, err
+	}
+	if decoded.FunctionName != "setAuthorization" || decoded.Args[1].(bool) != authorized {
+		return DecodedCalldataCall{}, callError("authorization", &call)
+	}
+	if !sameAddress(decoded.Args[0].(common.Address).Hex(), bundle) {
+		return DecodedCalldataCall{}, &CalldataTargetError{detail("authorization.spender", &call, nil)}
+	}
+	return decoded, nil
+}
+
+func leveragePrerequisites(calls []CalldataCall, bundle string, chain Deployment, pulls []leveragePull, authorize, exact bool) ([]DecodedCalldataCall, bool, error) {
 	checked := make([]DecodedCalldataCall, 0, len(calls)+1)
 	approved := make(map[common.Address]bool)
 	hasAuthorization, pendingReset := false, false
 	for i, call := range calls {
 		if sameAddress(call.To, chain.Blue) {
 			if !authorize || hasAuthorization {
-				return nil, callError("authorization", &call)
+				return nil, false, callError("authorization", &call)
 			}
-			if err := expectZeroValue(call); err != nil {
-				return nil, err
-			}
-			decoded, err := decodeLeverageCall(call, "blue")
+			decoded, err := checkLeverageAuthorization(call, bundle, true)
 			if err != nil {
-				return nil, err
-			}
-			if decoded.FunctionName != "setAuthorization" || !decoded.Args[1].(bool) {
-				return nil, callError("authorization", &call)
-			}
-			if !sameAddress(decoded.Args[0].(common.Address).Hex(), bundle) {
-				return nil, &CalldataTargetError{detail("authorization.spender", &call, nil)}
+				return nil, false, err
 			}
 			hasAuthorization = true
 			checked = append(checked, decoded)
@@ -325,7 +354,7 @@ func leveragePrerequisites(calls []CalldataCall, bundle string, chain Deployment
 			}
 		}
 		if pull.amount == nil || hasAuthorization || approved[pull.token] {
-			return nil, callError("approval", &call)
+			return nil, false, callError("approval", &call)
 		}
 		allowReset := !pendingReset && i+1 < len(calls) && sameAddress(calls[i+1].To, pull.token.Hex())
 		canonical := call
@@ -334,18 +363,18 @@ func leveragePrerequisites(calls []CalldataCall, bundle string, chain Deployment
 		}
 		decoded, err := checkApproval(canonical, bundle, pull.token.Hex(), pull.amount, allowReset)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		amount := decoded.Args[1].(*big.Int)
 		pendingReset = amount.Sign() == 0
 		if !pendingReset {
 			if exact && amount.Cmp(pull.amount) != 0 {
-				return nil, amountError("approval.amount", call)
+				return nil, false, amountError("approval.amount", call)
 			}
 			approved[pull.token] = true
 		}
 		decoded.Call = call
 		checked = append(checked, decoded)
 	}
-	return checked, nil
+	return checked, hasAuthorization, nil
 }
