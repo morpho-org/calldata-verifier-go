@@ -89,7 +89,7 @@ func newAdapterTestOrder(t *testing.T, buy bool) adapterTestOrder {
 func (o *adapterTestOrder) setFunding(t *testing.T, intent *MidnightAdapterFunding, adapter common.Address, data []byte) {
 	t.Helper()
 	o.intent.Funding = intent
-	o.callback = adapterTestPack(t, midnightAdapterCallbackArgs, adapter, data)
+	o.callback = adapterTestPack(t, midnightAdapterCallbackArgs, adapter, data, common.Address{})
 }
 
 func (o adapterTestOrder) call(t *testing.T, side, unit string) CalldataCall {
@@ -299,13 +299,18 @@ func TestMidnightAdapterFunding(t *testing.T) {
 			}
 		})
 	}
-	for _, callback := range [][]byte{nil, {1, 2}, append(append([]byte(nil), o.callback...), 0)} {
+	legacy := adapterTestPack(t, midnightAdapterCallbackArgs[:2], zero, []byte(nil))
+	for _, callback := range [][]byte{nil, {1, 2}, append(append([]byte(nil), o.callback...), 0), legacy} {
 		order := o
 		order.callback = callback
 		call := order.call(t, "Buy", "Units")
 		_, err := VerifyCalldata(order.intent, []CalldataCall{call}, order.options)
 		requireError[*CalldataDecodeError](t, err, "taker_callback_data", &call.ID)
 	}
+	o.callback = adapterTestPack(t, midnightAdapterCallbackArgs, zero, []byte(nil), other)
+	call := o.call(t, "Buy", "Units")
+	_, err := VerifyCalldata(o.intent, []CalldataCall{call}, o.options)
+	requireError[*CalldataUnsupportedError](t, err, "funding.bound_contract", &call.ID)
 }
 
 func TestMidnightAdapterSellSlippage(t *testing.T) {

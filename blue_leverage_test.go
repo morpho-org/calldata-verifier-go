@@ -25,23 +25,29 @@ func leverageAddr(n byte) common.Address { return common.Address{19: n} }
 
 func newLeverageTestOrder(t *testing.T, action string) leverageTestOrder {
 	t.Helper()
-	o := leverageTestOrder{
-		market: blueMarketParams{LoanToken: leverageAddr(1), CollateralToken: leverageAddr(2), Lltv: big.NewInt(800_000_000_000_000_000)},
-		bundle: leverageAddr(3), settler: leverageAddr(4),
-		input: big.NewInt(100_000), output: big.NewInt(200_000), deadline: big.NewInt(1_800_000_000),
-	}
-	registry, err := NewRegistry(map[uint64]Deployment{1: {ZeroExLeverageBundlesV1: o.bundle.Hex()}})
+	const ink = 57073
+	bundle := leverageAddr(3)
+	registry, err := NewRegistry(map[uint64]Deployment{ink: {ZeroExLeverageBundlesV1: bundle.Hex()}})
 	if err != nil {
 		t.Fatal(err)
 	}
+	o := leverageOrderFixture(action, ink, registry.chains[ink], bundle)
 	o.options.Registry = registry
-	o.chain = registry.chains[1]
+	return o
+}
+
+func leverageOrderFixture(action string, chainID uint64, chain Deployment, bundle common.Address) leverageTestOrder {
+	o := leverageTestOrder{
+		market: blueMarketParams{LoanToken: leverageAddr(1), CollateralToken: leverageAddr(2), Lltv: big.NewInt(800_000_000_000_000_000)},
+		chain:  chain, bundle: bundle, settler: leverageAddr(4),
+		input: big.NewInt(100_000), output: big.NewInt(200_000), deadline: big.NewInt(1_800_000_000),
+	}
 	o.sell, o.buy = o.market.CollateralToken, o.market.LoanToken
 	if action == "blue.lever" {
 		o.sell, o.buy = o.buy, o.sell
 	}
 	o.intent = BlueLeverageCalldataIntent{
-		CommonIntent: CommonIntent{ChainID: 1, Account: leverageAddr(5).Hex(), Action: action},
+		CommonIntent: CommonIntent{ChainID: chainID, Account: leverageAddr(5).Hex(), Action: action},
 		Market:       blueMarketID(o.market), Deadline: o.deadline.String(),
 		CollateralAssets: "300", LoanAssets: "1000", MinCollateralToBuy: o.output.String(), MaxBorrowAssets: "99000",
 		MaxCollateralToSell: o.input.String(), MinRepayAssets: o.output.String(), MaxLTV: "1",
@@ -198,6 +204,7 @@ func TestBlueLeveragePrerequisites(t *testing.T) {
 	o := newLeverageTestOrder(t, "blue.lever")
 	order := o.order(t, o.swap(t, o.slippage()))
 	approval, authorization := o.approval(t, o.buy, big.NewInt(300)), o.authorize(t)
+	excess := o.approval(t, o.buy, big.NewInt(301))
 	over := o.approval(t, o.buy, maxUint256)
 	badAuth := leverageTestCall("authorization", common.HexToAddress(o.chain.Blue), leverageTestData(t, "blue", "setAuthorization", leverageAddr(8), true))
 	for _, tt := range []struct {
@@ -206,6 +213,7 @@ func TestBlueLeveragePrerequisites(t *testing.T) {
 		id                 *string
 	}{
 		{"no calls", "call", "calls", nil, nil},
+		{"approve above pull", "amount", "approval.amount", []CalldataCall{excess, order}, &excess.ID},
 		{"over approve", "amount", "approval.amount", []CalldataCall{over, order}, &over.ID},
 		{"approval after auth", "call", "approval", []CalldataCall{authorization, approval, order}, &approval.ID},
 		{"duplicate approval", "call", "approval", []CalldataCall{approval, approval, order}, &approval.ID},
@@ -222,6 +230,21 @@ func TestBlueLeveragePrerequisites(t *testing.T) {
 	}
 	_, err := VerifyCalldata(o.intent, []CalldataCall{order})
 	requireError[*CalldataTargetError](t, err, "to", &order.ID)
+}
+
+func TestBlueLeverageShippedApproval(t *testing.T) {
+	const base = 8453
+	chain := defaultSnapshot.Deployments[base]
+	o := leverageOrderFixture("blue.lever", base, chain, common.HexToAddress("0xb693602B277174b5D5808395820885d4C5Ae75FB"))
+	calls := []CalldataCall{
+		o.approval(t, o.buy, maxUint256),
+		o.approval(t, o.sell, maxUint256),
+		o.authorize(t),
+		o.order(t, o.swap(t, o.slippage())),
+	}
+	if _, err := VerifyCalldata(o.intent, calls); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func settlerTestWords(signature string, words ...*big.Int) []byte {

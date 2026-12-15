@@ -48,7 +48,7 @@ mapped = {
     ("blue", 33): "TestBlueVectors",
     ("midnight", 51): "TestMidnightMarketVectors",
     ("midnightMakers", 869): "TestMidnightBundleCallbackDeployments",
-    ("leverage", 236): "TestBlueLeveragePrerequisites (mock shipped bundle; not shipped at this pin)",
+    ("leverage", 200): "TestBlueLeveragePrerequisites (the TypeScript test mocks a shipped bundle as custom)",
     ("leverage", 252): "TestBlueLeverageActions",
 }
 json_type_errors = {

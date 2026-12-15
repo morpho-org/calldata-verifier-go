@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Matches [`@morpho-org/calldata-verifier@0.9.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.9.0).
+- Vault V2 Midnight adapter buys require three-field callback data with a zero
+  `boundContract`. Legacy two-field data and nonzero bound contracts are
+  rejected.
+- Ships the SDK's ZeroExLeverageBundlesV1 addresses. Unlimited approvals are
+  accepted only for shipped bundles. Remove conflicting custom registry
+  entries on the newly supported chains.
+
 - Adds an optional `max_reallocation_penalty_bps` cap of 0–200 basis points
   per Blue allocator leg for borrow (including with collateral), withdraw, and
   refinance. Omitting the cap still requires zero penalty.

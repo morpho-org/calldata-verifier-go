@@ -9,7 +9,7 @@ Requires Go 1.25.1 or newer.
 
 | Go version | Matching TypeScript verifier |
 | --- | --- |
-| Unreleased | [`@morpho-org/calldata-verifier@0.8.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.8.0) |
+| Unreleased | [`@morpho-org/calldata-verifier@0.9.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.9.0) |
 | `v0.2.0` | `@morpho-org/calldata-verifier@0.2.0` |
 
 ```sh
@@ -52,10 +52,13 @@ will succeed on-chain.
 <!-- chain-support:start -->
 | Chain IDs | Vault deposits and withdrawals | Vault native deposits | Vault bundled exits | Blue bundle actions | Midnight bundles | Midnight native collateral supply | Midnight maker offers | Midnight core calls and cancellation | Midnight funding withdrawal | Blue leverage | Vault V2 Midnight adapter |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1, 10, 130, 137, 143, 480, 4663, 8453, 42161, 747474 | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | — | — |
+| 1, 10, 130, 137, 143, 480, 4663, 8453, 42161 | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | — |
 | 14, 25, 50, 56, 146, 239, 252, 714, 1135, 1329, 1672, 1868, 2741, 2818, 4326, 8217, 16661, 34443, 42220, 42793, 43111, 57073, 59144, 98866, 200901, 534352, 685689, 21000000, 123420001114 | — | — | — | — | — | — | — | — | Yes | — | — |
-| 196, 999 | Yes | Yes | Yes | Yes | — | — | — | — | Yes | — | — |
-| 988, 4217, 5042, 29032 | Yes | — | Yes | Yes | Yes | — | Yes | Yes | Yes | — | — |
+| 196 | Yes | Yes | Yes | Yes | — | — | — | — | Yes | — | — |
+| 988, 29032 | Yes | — | Yes | Yes | Yes | — | Yes | Yes | Yes | — | — |
+| 999 | Yes | Yes | Yes | Yes | — | — | — | — | Yes | Yes | — |
+| 4217, 5042 | Yes | — | Yes | Yes | Yes | — | Yes | Yes | Yes | Yes | — |
+| 747474 | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | — | — |
 <!-- chain-support:end -->
 
 Vault deposits with nonzero native value require a wrapped native token
@@ -66,9 +69,9 @@ does not require a bundle deployment. Midnight funding withdrawals go directly
 to Blue and do not require a Midnight deployment. Maker offers also require
 the chain's `PriceRatifierV1` and `RateRatifierV1`, and variable-rate funded
 `midnight.make_lend` the chain's `MidnightBlueBuyCallbackFactory`, `Midnight`
-and `Blue`. A dash means a required role is absent from the default registry.
-Blue leverage and Vault V2 Midnight adapter actions require independently
-trusted custom bundle deployments at this pin.
+and `Blue`. A dash means a prerequisite is absent. Blue leverage requires
+both a shipped bundle and the 0x Cancun AllowanceHolder. Vault V2 Midnight
+adapter actions require an independently trusted custom bundle deployment.
 
 ### Supported Vault actions
 
@@ -83,8 +86,11 @@ trusted custom bundle deployments at this pin.
 
 Use `MidnightAdapterIntent` for these orders. **MidnightAdapterBundlesV1 is
 unaudited.** No address is shipped; supply an independently trusted
-`MidnightAdapterBundlesV1` deployment through `NewRegistry`. Static checks do
-not establish that an adapter belongs to the vault or that the order can fill.
+`MidnightAdapterBundlesV1` deployment through `NewRegistry`. Buys require the
+three-field callback data emitted by the SDK builder:
+`abi.encode(fundingAdapter, fundingData, boundContract)`, with `boundContract`
+set to the zero address. Static checks do not establish that an adapter
+belongs to the vault or that the order can fill.
 
 Use the original requested fee and recipient in `ReferralFee` when applicable;
 `MaxFeeBPS` separately caps any fee. Pass a vault's independently known
@@ -127,10 +133,12 @@ For `blue.lever`, `blue.delever`, and `blue.close`, use
 Lever checks a fixed 100-bps cap on each reallocation leg and sums each leg's
 rounded-up charge before computing the swap input.
 
-The pinned TS 0.8.0 registry ships no ZeroExLeverageBundlesV1 addresses. Use
-`NewRegistry` to register an independently trusted bundle on a chain where 0x
-deploys the Cancun AllowanceHolder. Custom bundles may receive exact approvals
-only. Supply `SwapFee` and `ZeroExFee` only from independently approved terms,
+Blue leverage works out of the box on the chains marked **Yes** above.
+Only shipped bundles may receive unlimited approvals. On other chains where
+0x deploys the Cancun AllowanceHolder, use `NewRegistry` to register an
+independently trusted bundle; its approvals may not exceed the pull amounts.
+Remove any conflicting custom registration on a chain that now ships a bundle.
+Supply `SwapFee` and `ZeroExFee` only from independently approved terms,
 never from the calldata response. A positive buy-token 0x fee on Delever also
 requires the approved quote's `buy_amount`. Static verification does not check
 that the Settler is currently registered with 0x or that the swap will fill.
@@ -235,7 +243,7 @@ external checks or simulation.
   taken.
 
 The default registry and ABIs are embedded from the pinned
-`@morpho-org/calldata-verifier@0.8.0` reference. For additional trusted deployments,
+`@morpho-org/calldata-verifier@0.9.0` reference. For additional trusted deployments,
 construct a `Registry` with `NewRegistry` and supply it in `VerifyOptions`.
 Registry construction copies the input, does not affect other verifications,
 and rejects any conflicting default address. Never populate the registry from
@@ -328,7 +336,7 @@ the static verifier still rejects calls that do not match the original intent.
 An authentication error is a `CalldataProofError`; do not fall back to the
 proof-free path if your application requires proof.
 
-### Known differences from TypeScript 0.8.0
+### Known differences from TypeScript 0.9.0
 
 - Go takes typed intents and calls, not arbitrary JavaScript objects. If you
   decode JSON into those types, the Go decoder can reject inputs that
