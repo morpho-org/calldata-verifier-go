@@ -29,6 +29,14 @@ Installation requires network access to fetch the locked tarballs. The
 installer checks their SHA-512 digests without running package install scripts.
 The replay then checks both ESM and CommonJS with no network permission.
 
+Run the Midnight rolling replay separately against the locked TypeScript 0.12.0
+release. The original lock continues to replay the existing ES256 proof vectors.
+
+```sh
+python3 testdata/npm-parity/install.py --midnight-rolling
+node --permission --allow-fs-read="$PWD/testdata" testdata/npm-parity/replay.mjs --midnight-rolling
+```
+
 ## Refresh fixtures and the registry
 
 Byte-for-byte regeneration requires a clean SDK source checkout at the pin in

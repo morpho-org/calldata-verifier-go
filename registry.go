@@ -22,6 +22,7 @@ type Deployment struct {
 	BlueBundlesV1           string `json:"blueBundlesV1"`
 	Midnight                string `json:"midnight"`
 	MidnightBundlesV2       string `json:"midnightBundlesV2"`
+	BlueFallbackRolling     string `json:"blueFallbackRolling"`
 	ZeroExLeverageBundlesV1 string `json:"zeroExLeverageBundlesV1"`
 	// MidnightAdapterBundlesV1 is the trusted, unaudited Vault V2 order bundle.
 	MidnightAdapterBundlesV1 string `json:"midnightAdapterBundlesV1"`
@@ -63,6 +64,7 @@ func NewRegistry(additions map[uint64]Deployment) (*Registry, error) {
 			{"zeroExLeverageBundlesV1", &base.ZeroExLeverageBundlesV1, update.ZeroExLeverageBundlesV1},
 			{"midnight", &base.Midnight, update.Midnight},
 			{"midnightBundlesV2", &base.MidnightBundlesV2, update.MidnightBundlesV2},
+			{"blueFallbackRolling", &base.BlueFallbackRolling, update.BlueFallbackRolling},
 			{"midnightAdapterBundlesV1", &base.MidnightAdapterBundlesV1, update.MidnightAdapterBundlesV1},
 			{"priceRatifierV1", &base.PriceRatifierV1, update.PriceRatifierV1},
 			{"rateRatifierV1", &base.RateRatifierV1, update.RateRatifierV1},
@@ -90,6 +92,9 @@ func NewRegistry(additions map[uint64]Deployment) (*Registry, error) {
 
 //go:embed testdata/sdk-snapshot.json
 var snapshotJSON []byte
+
+//go:embed testdata/sdk-midnight-rolling-snapshot.json
+var rollingSnapshotJSON []byte
 
 type sdkSnapshot struct {
 	Deployments map[uint64]Deployment
@@ -131,6 +136,22 @@ func loadSnapshot() sdkSnapshot {
 	}
 	for kind, data := range raw.PermitParameters {
 		snapshot.permits[kind] = parseArgs(data)
+	}
+	var rolling struct {
+		Deployments map[uint64]string
+		ABI         json.RawMessage
+	}
+	if err := json.Unmarshal(rollingSnapshotJSON, &rolling); err != nil {
+		panic(err)
+	}
+	snapshot.abis["blueFallbackRolling"] = parseABI(rolling.ABI)
+	for id, address := range rolling.Deployments {
+		chain := snapshot.Deployments[id]
+		if !nonzeroAddress(address) || chain.Midnight == "" || chain.Blue == "" {
+			panic(fmt.Sprintf("invalid BlueFallbackRolling deployment for chain %d", id))
+		}
+		chain.BlueFallbackRolling = address
+		snapshot.Deployments[id] = chain
 	}
 	return snapshot
 }

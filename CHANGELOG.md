@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Verifies Midnight BlueFallbackRolling configuration and roll calls built by
+  `@morpho-org/morpho-sdk@10.14.0`, with action-level TypeScript parity against
+  `@morpho-org/calldata-verifier@0.12.0`. Other action and proof rules are unchanged.
+
 - Matches [`@morpho-org/calldata-verifier@0.9.0`](https://www.npmjs.com/package/@morpho-org/calldata-verifier/v/0.9.0).
 - Vault V2 Midnight adapter buys require three-field callback data with a zero
   `boundContract`. Legacy two-field data and nonzero bound contracts are

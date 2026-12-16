@@ -45,20 +45,22 @@ response, typed errors, and a signed response.
 ### Supported chains
 
 The table shows which contract roles are present in the
-[shipped registry](testdata/sdk-snapshot.json). It describes local verification
+[shipped registry](testdata/sdk-snapshot.json), including the
+[BlueFallbackRolling deployments](testdata/sdk-midnight-rolling-snapshot.json).
+It describes local verification
 coverage, not whether the API can prepare a particular action or whether it
 will succeed on-chain.
 
 <!-- chain-support:start -->
-| Chain IDs | Vault deposits and withdrawals | Vault native deposits | Vault bundled exits | Blue bundle actions | Midnight bundles | Midnight native collateral supply | Midnight maker offers | Midnight core calls and cancellation | Midnight funding withdrawal | Blue leverage | Vault V2 Midnight adapter |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1, 10, 130, 137, 143, 480, 4663, 8453, 42161 | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | — |
-| 14, 25, 50, 56, 146, 239, 252, 714, 1135, 1329, 1672, 1868, 2741, 2818, 4326, 8217, 16661, 34443, 42220, 42793, 43111, 57073, 59144, 98866, 200901, 534352, 685689, 21000000, 123420001114 | — | — | — | — | — | — | — | — | Yes | — | — |
-| 196 | Yes | Yes | Yes | Yes | — | — | — | — | Yes | — | — |
-| 988, 29032 | Yes | — | Yes | Yes | Yes | — | Yes | Yes | Yes | — | — |
-| 999 | Yes | Yes | Yes | Yes | — | — | — | — | Yes | Yes | — |
-| 4217, 5042 | Yes | — | Yes | Yes | Yes | — | Yes | Yes | Yes | Yes | — |
-| 747474 | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | — | — |
+| Chain IDs | Vault deposits and withdrawals | Vault native deposits | Vault bundled exits | Blue bundle actions | Midnight bundles | Midnight native collateral supply | Midnight maker offers | Midnight core calls and cancellation | Midnight funding withdrawal | Blue leverage | Vault V2 Midnight adapter | Midnight rolling |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1, 10, 130, 137, 143, 480, 4663, 8453, 42161 | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | — | Yes |
+| 14, 25, 50, 56, 146, 239, 252, 714, 1135, 1329, 1672, 1868, 2741, 2818, 4326, 8217, 16661, 34443, 42220, 42793, 43111, 57073, 59144, 98866, 200901, 534352, 685689, 21000000, 123420001114 | — | — | — | — | — | — | — | — | Yes | — | — | — |
+| 196 | Yes | Yes | Yes | Yes | — | — | — | — | Yes | — | — | — |
+| 988, 29032 | Yes | — | Yes | Yes | Yes | — | Yes | Yes | Yes | — | — | Yes |
+| 999 | Yes | Yes | Yes | Yes | — | — | — | — | Yes | Yes | — | — |
+| 4217, 5042 | Yes | — | Yes | Yes | Yes | — | Yes | Yes | Yes | Yes | — | Yes |
+| 747474 | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | — | — | Yes |
 <!-- chain-support:end -->
 
 Vault deposits with nonzero native value require a wrapped native token
@@ -174,6 +176,28 @@ before market maturity minus two hours. This is an offline check; it does not
 establish that the deadline is still in the future.
 Slippage against a quote, live liquidity, and actual execution amounts need
 external checks or simulation.
+
+### Supported Midnight rolling actions
+
+Use `MidnightRollingIntent` with trusted Midnight and Blue market IDs in
+`Market` and `BlueMarket`. Pass the approved window, incentives and minimum
+rollable debt in `Config` as unsigned decimal strings. Every call must have zero
+native value and target the registered contract for its role.
+
+- `midnight.set_blue_fallback_rolling` requires an explicit `Enabled` flag.
+  Enabling can include Midnight and then Morpho Blue grants to
+  BlueFallbackRolling, each at most once, followed by one matching
+  `setConfig` for `Account`. Disabling takes only the matching `setConfig` and
+  does not revoke existing grants. The verifier checks exact config values,
+  `start < end`, and nondecreasing incentives capped at one WAD.
+- `midnight.roll` requires exactly one matching `roll` call. The approved
+  borrower is `User`, not necessarily the sender `Account`; `Assets` is the
+  approved debt amount. The verifier recomputes both market IDs from calldata
+  and matches the amount and configuration.
+
+The verifier does not establish that either market is active, the borrower
+registered the configuration or granted authorization, or the position can
+be rolled under current onchain conditions. Simulate the calls before signing.
 
 ### Supported Midnight offer actions
 

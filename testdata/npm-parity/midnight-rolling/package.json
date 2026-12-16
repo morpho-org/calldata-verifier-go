@@ -1,0 +1,16 @@
+{
+  "name": "calldata-verifier-midnight-rolling-npm-parity",
+  "private": true,
+  "dependencies": {
+    "@morpho-org/blue-sdk": "8.8.0",
+    "@morpho-org/blue-sdk-viem": "7.10.0",
+    "@morpho-org/calldata-verifier": "0.12.0",
+    "@morpho-org/midnight-sdk": "2.12.0",
+    "@morpho-org/morpho-sdk": "10.14.0",
+    "@morpho-org/morpho-ts": "4.10.0",
+    "viem": "2.57.16"
+  },
+  "overrides": {
+    "ws": "8.23.2"
+  }
+}

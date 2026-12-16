@@ -3,13 +3,16 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isDeepStrictEqual } from "node:util";
 
-const require = createRequire(import.meta.url);
+const rolling = process.argv[2] === "--midnight-rolling";
+assert.ok(process.argv.length === (rolling ? 3 : 2), "usage: replay.mjs [--midnight-rolling]");
+const packageRoot = new URL(rolling ? "./midnight-rolling/" : "./", import.meta.url);
+const require = createRequire(new URL("package.json", packageRoot));
 const read = (name) => JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), "utf8"));
-const families = ["vault", "blue", "midnight", "offers", "makers", "proof", "leverage", "adapter"];
-const staticFamilies = ["vault", "blue", "midnight", "midnight-offers"];
-const intentJSONVectors = read("intent-json-vectors.json");
-const defaultJWKS = read("action-proof-jwks.json");
-const proofVectors = read("action-proof-vectors.json").proof_vectors;
+const families = rolling ? ["midnight-rolling"] : ["vault", "blue", "midnight", "offers", "makers", "proof", "leverage", "adapter"];
+const staticFamilies = rolling ? [] : ["vault", "blue", "midnight", "midnight-offers"];
+const intentJSONVectors = rolling ? [] : read("intent-json-vectors.json");
+const defaultJWKS = rolling ? undefined : read("action-proof-jwks.json");
+const proofVectors = rolling ? [] : read("action-proof-vectors.json").proof_vectors;
 const vaultIntent = {
   action: "vault_v2.deposit",
   chain_id: 8453,
@@ -148,7 +151,7 @@ function replay(label, verifier, registry) {
     }
     check(matches, "intent-json-vectors.json", index);
   }
-  assert.ok(proofVectors.length > 0);
+  assert.ok(rolling || proofVectors.length > 0);
   for (const [index, vector] of proofVectors.entries()) {
     const proof = sharedProof(vector);
     const { accepted, execute_calls: execute } = vector.expected;
@@ -170,6 +173,9 @@ function replay(label, verifier, registry) {
 
 const verifier = "@morpho-org/calldata-verifier";
 const registry = "@morpho-org/morpho-ts";
-const esm = replay("ESM", await import(verifier), await import(registry));
-const cjs = replay("CJS", require(verifier), require(registry));
+const esmVerifier = rolling
+  ? await import("./midnight-rolling/verifier.mjs")
+  : await import(verifier);
+const esm = replay("ESM", esmVerifier, rolling ? undefined : await import(registry));
+const cjs = replay("CJS", require(verifier), rolling ? undefined : require(registry));
 if (esm + cjs !== 0) process.exitCode = 1;

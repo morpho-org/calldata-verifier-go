@@ -3,12 +3,17 @@ import hashlib
 import json
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent
+if sys.argv[1:] == ["--midnight-rolling"]:
+    ROOT /= "midnight-rolling"
+elif sys.argv[1:]:
+    raise SystemExit("usage: install.py [--midnight-rolling]")
 PACKAGE = r"(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*"
 LOCK_PATH = re.compile(rf"(?:node_modules/{PACKAGE}/)*node_modules/({PACKAGE})")
 EXACT_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")

@@ -3,20 +3,39 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const revision = "c0a02155c1c1f71937589cc286949794d932831d";
+const rollingRevision = "512b464963248cb17253c4273d0159af0d7d16d6";
+const rolling = process.argv.includes("--midnight-rolling");
+const expectedRevision = rolling ? rollingRevision : revision;
 const checkout = process.argv[2];
 if (!checkout) throw new Error("Usage: bun generate-snapshot.ts <pinned SDK checkout>");
 const root = resolve(checkout);
 const git = (...args: string[]) =>
   execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trim();
-if (git("rev-parse", "HEAD") !== revision || git("status", "--porcelain", "--untracked-files=no")) {
-  throw new Error(`Expected a clean SDK checkout at ${revision}`);
+if (git("rev-parse", "HEAD") !== expectedRevision || git("status", "--porcelain", "--untracked-files=no")) {
+  throw new Error(`Expected a clean SDK checkout at ${expectedRevision}`);
 }
+const source = (path: string) => import(pathToFileURL(join(root, path)).href);
 execFileSync(
   process.platform === "win32" ? "python" : "python3",
-  [join(import.meta.dir, "generate-parity.py"), root],
+  [join(import.meta.dir, "generate-parity.py"), root, ...(rolling ? ["--midnight-rolling"] : [])],
   { stdio: "inherit" },
 );
-const source = (path: string) => import(pathToFileURL(join(root, path)).href);
+if (rolling) {
+  const [{ addressesRegistry }, { blueFallbackRollingAbi }] = await Promise.all([
+    source("packages/morpho-ts/src/addresses.ts"),
+    source("packages/midnight-sdk/src/abis.ts"),
+  ]);
+  const deployments = Object.fromEntries(
+    Object.entries(addressesRegistry).flatMap(([id, raw]) => {
+      const address = (raw as (typeof addressesRegistry)[number]).blueFallbackRolling;
+      return address ? [[id, address]] : [];
+    }),
+  );
+  const abi = blueFallbackRollingAbi.filter((item: { type: string }) => item.type === "function");
+  await Bun.write(join(import.meta.dir, "testdata/sdk-midnight-rolling-snapshot.json"),
+    JSON.stringify({ revision: rollingRevision, deployments, abi }) + "\n");
+  process.exit(0);
+}
 const [registry, common, bundles, blue, midnight, { erc20Abi }, { midnightAdapterBundlesV1Abi }] = await Promise.all([
   source("packages/morpho-ts/src/addresses.ts"),
   source("packages/morpho-ts/src/abis.ts"),

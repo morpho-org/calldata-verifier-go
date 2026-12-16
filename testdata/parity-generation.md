@@ -59,3 +59,19 @@ tarball in the lockfile and extracts it without running package code. The
 replay runs with no Node.js network permission.
 Byte-for-byte regeneration requires access to the pinned source checkout, so
 run the companion command with `--check` before publishing a fixture update.
+
+## Midnight BlueFallbackRolling
+
+The rolling fixture and registry overlay use public SDK revision
+`512b464963248cb17253c4273d0159af0d7d16d6`, the published TypeScript
+verifier 0.12.0's npm provenance. With the frozen lockfile installed in a clean
+checkout at that revision, run:
+
+```sh
+bun generate-snapshot.ts /path/to/sdk-10.14.0 --midnight-rolling
+python3 generate-parity.py /path/to/sdk-10.14.0 --midnight-rolling --check
+```
+
+This captures the rolling SDK-builder and rule suites and regenerates only
+the rolling ABI and deployment overlay. All other fixtures keep their original
+pin. See [CONTRIBUTING.md](../CONTRIBUTING.md) for both locked npm replays.

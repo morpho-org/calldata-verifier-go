@@ -95,21 +95,38 @@ func parityArg(value reflect.Value) any {
 
 var parityReference = regexp.MustCompile(`"\$p([0-9]+)"`)
 
+const rollingVectorRevision = "512b464963248cb17253c4273d0159af0d7d16d6"
+
+func parityRevision(family string) string {
+	if family == "midnight-rolling" {
+		return rollingVectorRevision
+	}
+	return vectorRevision
+}
+
 func TestParityFixturePins(t *testing.T) {
 	generator, err := os.ReadFile("generate-snapshot.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
-	pin := regexp.MustCompile(`(?m)^const revision = "([a-f0-9]{40})";\r?$`).FindSubmatch(generator)
-	if len(pin) != 2 || string(pin[1]) != vectorRevision {
-		t.Fatal("generator and Go vector pins differ")
-	}
-	var snapshot struct{ Revision string }
-	if err := json.Unmarshal(snapshotJSON, &snapshot); err != nil {
-		t.Fatal(err)
-	}
-	if snapshot.Revision != vectorRevision {
-		t.Fatal("SDK snapshot revision differs from the generator pin")
+	for _, source := range []struct {
+		name, revision string
+		snapshot       []byte
+	}{
+		{"revision", vectorRevision, snapshotJSON},
+		{"rollingRevision", rollingVectorRevision, rollingSnapshotJSON},
+	} {
+		pin := regexp.MustCompile(`(?m)^const ` + source.name + ` = "([a-f0-9]{40})";\r?$`).FindSubmatch(generator)
+		if len(pin) != 2 || string(pin[1]) != source.revision {
+			t.Fatalf("generator and Go vector pins differ: %s", source.name)
+		}
+		var snapshot struct{ Revision string }
+		if err := json.Unmarshal(source.snapshot, &snapshot); err != nil {
+			t.Fatal(err)
+		}
+		if snapshot.Revision != source.revision {
+			t.Fatalf("SDK snapshot revision differs from the generator pin: %s", source.name)
+		}
 	}
 	files, err := filepath.Glob("testdata/ts-parity-*.json")
 	if err != nil || len(files) == 0 {
@@ -124,8 +141,9 @@ func TestParityFixturePins(t *testing.T) {
 		if err := json.Unmarshal(raw, &fixture); err != nil {
 			t.Fatalf("%s: %v", file, err)
 		}
-		if fixture.Revision != vectorRevision {
-			t.Fatalf("%s is not generated at %s; run generate-parity.py", file, vectorRevision)
+		family := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(file), "ts-parity-"), ".json")
+		if revision := parityRevision(family); fixture.Revision != revision {
+			t.Fatalf("%s is not generated at %s; run generate-parity.py", file, revision)
 		}
 	}
 }
@@ -144,7 +162,7 @@ func runParity(t *testing.T, family string, intent func([]byte) (CalldataIntent,
 	if err := json.Unmarshal(data, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Revision != vectorRevision || len(fixture.Cases) == 0 {
+	if fixture.Revision != parityRevision(family) || len(fixture.Cases) == 0 {
 		t.Fatal("invalid parity fixture provenance or empty cases")
 	}
 	for _, rawCase := range fixture.Cases {
@@ -258,4 +276,8 @@ func TestParityBlueLeverage(t *testing.T) {
 
 func TestParityMidnightAdapter(t *testing.T) {
 	runParity(t, "adapter", parityIntent[MidnightAdapterIntent], nil)
+}
+
+func TestParityMidnightRolling(t *testing.T) {
+	runParity(t, "midnight-rolling", parityIntent[MidnightRollingIntent], nil)
 }
