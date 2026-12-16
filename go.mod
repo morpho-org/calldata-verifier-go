@@ -1,3 +1,4 @@
+// Deprecated: use github.com/morpho-org/sdks/packages/calldata-verifier-go instead.
 module github.com/morpho-org/calldata-verifier-go
 
 go 1.25.1
