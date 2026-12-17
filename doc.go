@@ -10,6 +10,8 @@
 // proof signature and authenticates the exact request, response, and ordered
 // calls before static validation, using caller-supplied trusted JWKS and time.
 //
+// Deprecated: this module is no longer maintained. Use github.com/morpho-org/sdks/packages/calldata-verifier-go instead.
+//
 // A successful check is not a simulation or state check. Permit and
 // authorization signatures embedded in calldata are not cryptographically
 // verified. Verify state-dependent price, deadline and penalty limits and

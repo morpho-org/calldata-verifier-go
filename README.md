@@ -1,5 +1,25 @@
 # Morpho Calldata Verifier for Go
 
+> [!WARNING]
+> **This repository is deprecated.** The Go calldata verifier now lives in the
+> Morpho SDK monorepo as [`github.com/morpho-org/sdks/packages/calldata-verifier-go`](https://github.com/morpho-org/sdks/tree/main/packages/calldata-verifier-go),
+> released with tags `packages/calldata-verifier-go/vX.Y.Z` in
+> [morpho-org/sdks](https://github.com/morpho-org/sdks). This repository gets no
+> further changes, and `v0.2.0` is its last release. To migrate, replace the
+> import path:
+>
+> ```sh
+> go get github.com/morpho-org/sdks/packages/calldata-verifier-go
+> ```
+>
+> ```go
+> import "github.com/morpho-org/sdks/packages/calldata-verifier-go"
+> ```
+>
+> The package name `calldataverifier` is unchanged. Read the new module's
+> changelog before upgrading from `v0.2.0`, because some calldata it accepted
+> is now rejected.
+
 Check ordered Morpho Actions API wallet calls against the original intent
 before signing. `VerifyCalldata` returns decoded calls or a typed error. It is
 synchronous and offline: it does not make HTTP or RPC requests, simulate, or
