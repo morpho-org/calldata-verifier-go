@@ -94,11 +94,11 @@ jobs:
         run: |
           node_dir="$(mktemp -d "$RUNNER_TEMP/npm-parity-node.XXXXXXXXXX")"
           cd "$node_dir"
-          version=26.13.1
+          version=26.15.1
           archive="node-v${version}-linux-x64.tar.xz"
           curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' \
             --output "$archive" "https://nodejs.org/dist/v${version}/${archive}"
-          printf '%s  %s\n' '5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864' "$archive" | sha256sum --check --strict
+          printf '%s  %s\n' '382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae' "$archive" | sha256sum --check --strict
           tar --extract --xz --file "$archive" --strip-components=1
           rm -rf -- lib/node_modules/npm lib/node_modules/corepack
           rm -f -- bin/npm bin/npx bin/corepack
